@@ -4,6 +4,8 @@ A Home Assistant integration that paints Philips Hue gradient lights (Festavia, 
 
 Hue's own effects paint the whole string one colour, and Home Assistant's light entity has no gradient field, so this sends Zigbee2MQTT's `gradient` command directly and animates by re-sending it.
 
+It was worked out on a Festavia. The other gradient lights take the same Zigbee2MQTT command but haven't been tried.
+
 ## What you get
 
 For each light you add, two entities on the light's own device:
@@ -39,6 +41,8 @@ data:
 | Evergreen & Gold | scattered | slide |
 | Silent Night | scattered | breathe (brightness 60) |
 
+The presets are built in for now. Editing them, or adding your own, from the UI is planned.
+
 ## Installation
 
 1. In HACS, add `https://github.com/zackwag/ha-hue-gradient-presets` as a custom repository of type **Integration**, then install **Hue Gradient Presets**.
@@ -49,7 +53,7 @@ The light has to come from Zigbee2MQTT, and Home Assistant's MQTT integration ha
 
 ## Configuration
 
-- **Zigbee2MQTT topic**: leave it empty to use `zigbee2mqtt/<device name>`. Set it if you changed Zigbee2MQTT's base topic or renamed the device in Home Assistant.
+- **Zigbee2MQTT topic**: leave it empty to use `zigbee2mqtt/` plus the name Zigbee2MQTT gave the device. Renaming the device in Home Assistant doesn't change this. Set it only if you changed Zigbee2MQTT's base topic.
 - **Correct gradient colours**: Zigbee2MQTT skips sRGB gamma correction for gradients ([Koenkk/zigbee2mqtt#33969](https://github.com/Koenkk/zigbee2mqtt/issues/33969)), so plain colours come out pastel. With this on, the integration corrects them before sending. Turn it off from the integration's options once your Zigbee2MQTT release includes [Koenkk/zigbee-herdsman-converters#14165](https://github.com/Koenkk/zigbee-herdsman-converters/pull/14165), or colours will look oversaturated.
 
 ## How a preset is sent
