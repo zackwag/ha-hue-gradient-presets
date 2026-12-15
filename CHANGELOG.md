@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.3.0...v0.3.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* list the integration under Devices & services so presets can be edited ([#12](https://github.com/zackwag/ha-hue-gradient-presets/issues/12)) ([72ae978](https://github.com/zackwag/ha-hue-gradient-presets/commit/72ae9786c671407d53aa88d84b57d0bec0c9a517))
+
 ## [0.3.0](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.2.0...v0.3.0) (2026-12-15)
 
 
