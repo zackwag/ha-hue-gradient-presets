@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.2.0...v0.3.0) (2026-12-15)
+
+
+### Features
+
+* add more stock presets, including solid colors ([#8](https://github.com/zackwag/ha-hue-gradient-presets/issues/8)) ([5606cc6](https://github.com/zackwag/ha-hue-gradient-presets/commit/5606cc605cfd08b035dd148d224f9417dfabc3f9))
+
 ## [0.2.0](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.1.1...v0.2.0) (2026-12-15)
 
 
