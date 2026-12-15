@@ -25,5 +25,3 @@ jobs:
       - uses: hacs/action@22.5.0
         with:
           category: integration
-          # shortcut: no icon yet; add brand/icon.png and drop this to get one in HACS and HA.
-          ignore: brands
