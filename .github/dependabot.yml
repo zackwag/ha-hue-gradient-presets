@@ -1,7 +1,8 @@
 version: 2
 updates:
-  # Keeps the workflows' actions current. Add an entry per package
-  # ecosystem the repo uses (gomod, pip, npm, docker, ...).
+  # Minor and patch updates are grouped per ecosystem, so a week's updates run
+  # CI once per group rather than once per package. Major updates still get
+  # their own PR.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -9,6 +10,9 @@ updates:
     commit-message:
       prefix: "ci"
       include: "scope"
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
 
   # Only dev tooling lives here (ruff, the HA test harness): the integration has
   # no runtime pip dependencies. Dependabot treats requirements files as
