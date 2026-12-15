@@ -6,11 +6,11 @@
         "description": "Pick the device of a Philips Hue gradient light (Festavia, Play gradient, Gradient Signe) that Zigbee2MQTT exposes. Its topic is looked up from Zigbee2MQTT.",
         "data": {
           "device": "Device",
-          "linearize": "Correct gradient colours"
+          "linearize": "Correct gradient colors"
         },
         "data_description": {
           "device": "The light's device. Only Zigbee2MQTT lights that take gradients can be added.",
-          "linearize": "Zigbee2MQTT doesn't apply sRGB gamma to gradient colours, so they come out pastel. Turn this off once your Zigbee2MQTT release includes the fix, or colours will look oversaturated."
+          "linearize": "Zigbee2MQTT doesn't apply sRGB gamma to gradient colors, so they come out pastel. Turn this off once your Zigbee2MQTT release includes the fix, or colors will look oversaturated."
         }
       }
     },
@@ -27,7 +27,7 @@
     "step": {
       "init": {
         "data": {
-          "linearize": "Correct gradient colours"
+          "linearize": "Correct gradient colors"
         },
         "data_description": {
           "linearize": "Turn this off once your Zigbee2MQTT release applies sRGB gamma to gradients itself."
@@ -96,16 +96,16 @@
           "title": "Preset",
           "data": {
             "name": "Name",
-            "colors": "Colours",
+            "colors": "Color",
             "style": "Style",
             "animation": "Animation",
             "brightness": "Brightness"
           },
           "data_description": {
             "name": "Shown in the light's Preset list. It can't be Off or another preset's name.",
-            "colors": "1 to 9 colours, painted along the light in this order.",
-            "style": "Linear runs the colours end to end, scattered mixes them along the string, mirrored runs them out from the middle.",
-            "animation": "Slide shifts the colours along, twinkle flashes one to white and back, breathe pulses the brightness.",
+            "colors": "1 to 9 colors, painted along the light in this order.",
+            "style": "Linear runs the colors end to end, scattered mixes them along the string, mirrored runs them out from the middle.",
+            "animation": "Slide shifts the colors along, twinkle flashes one to white and back, breathe pulses the brightness.",
             "brightness": "From 1 to 254. Breathe pulses between this and half of it."
           }
         },
@@ -113,23 +113,23 @@
           "title": "Preset",
           "data": {
             "name": "Name",
-            "colors": "Colours",
+            "colors": "Color",
             "style": "Style",
             "animation": "Animation",
             "brightness": "Brightness"
           },
           "data_description": {
             "name": "Shown in the light's Preset list. It can't be Off or another preset's name.",
-            "colors": "1 to 9 colours, painted along the light in this order.",
-            "style": "Linear runs the colours end to end, scattered mixes them along the string, mirrored runs them out from the middle.",
-            "animation": "Slide shifts the colours along, twinkle flashes one to white and back, breathe pulses the brightness.",
+            "colors": "1 to 9 colors, painted along the light in this order.",
+            "style": "Linear runs the colors end to end, scattered mixes them along the string, mirrored runs them out from the middle.",
+            "animation": "Slide shifts the colors along, twinkle flashes one to white and back, breathe pulses the brightness.",
             "brightness": "From 1 to 254. Breathe pulses between this and half of it."
           }
         }
       },
       "error": {
         "name_taken": "Pick a name that isn't Off or another preset's.",
-        "invalid_colors": "Pick between 1 and 9 colours."
+        "invalid_colors": "Pick between 1 and 9 colors."
       },
       "abort": {
         "reconfigure_successful": "Preset saved."

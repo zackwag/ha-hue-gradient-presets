@@ -1,8 +1,8 @@
 # Hue Gradient Presets
 
-A Home Assistant integration that paints Philips Hue gradient lights (Festavia, Play gradient lightstrip, Gradient Signe) with multi-colour presets through Zigbee2MQTT, and keeps them gently moving.
+A Home Assistant integration that paints Philips Hue gradient lights (Festavia, Play gradient lightstrip, Gradient Signe) with multi-color presets through Zigbee2MQTT, and keeps them gently moving.
 
-Hue's own effects paint the whole string one colour, and Home Assistant's light entity has no gradient field, so this sends Zigbee2MQTT's `gradient` command directly and animates by re-sending it.
+Hue's own effects paint the whole string one color, and Home Assistant's light entity has no gradient field, so this sends Zigbee2MQTT's `gradient` command directly and animates by re-sending it.
 
 It was worked out on a Festavia. The other gradient lights take the same Zigbee2MQTT command but haven't been tried.
 
@@ -13,7 +13,7 @@ For each light you add, two entities on the light's own device:
 - **Preset** (`select`): pick a preset to apply it, or **Off** to turn the light off. It shows **Off** while the light is off and returns to the last preset when the light comes back on, wherever it was turned on from.
 - **Animation** (`switch`): on by default, and remembers being turned off. While on, the current preset moves:
   - **Slide** shifts the gradient one position at a time.
-  - **Twinkle** flashes one random colour to white and back.
+  - **Twinkle** flashes one random color to white and back.
   - **Breathe** pulses between full and half brightness.
 
 And one action, `hue_gradient_presets.apply_preset`, for automations that want to override a preset's brightness or animation:
@@ -57,10 +57,10 @@ Each light starts with these presets. Only the first eight have been tried on a 
 They're yours to change. On the integration's entry under **Settings > Devices & services > Hue Gradient Presets**:
 
 - **Add preset** creates a new one.
-- Each preset's edit button changes its name, colours, style, animation or brightness.
+- Each preset's edit button changes its name, colors, style, animation or brightness.
 - Each preset's menu deletes it.
 
-A preset has 1 to 9 colours, painted along the light in order:
+A preset has 1 to 9 colors, painted along the light in order:
 
 - **Linear** runs them end to end.
 - **Scattered** mixes them along the string.
@@ -79,7 +79,7 @@ The light has to come from Zigbee2MQTT, and Home Assistant's MQTT integration ha
 ## Configuration
 
 - **Topic**: there's nothing to set. Each time it starts, the integration finds the device by its IEEE address in Zigbee2MQTT's retained `<base topic>/bridge/devices` list, so a custom base topic, a second Zigbee2MQTT instance and renaming the device in Zigbee2MQTT all work. After a rename, reload the integration or restart Home Assistant. If no bridge answers within 5 seconds, for example because the base topic contains a `/`, it falls back to `zigbee2mqtt/<device name>`.
-- **Correct gradient colours**: Zigbee2MQTT skips sRGB gamma correction for gradients ([Koenkk/zigbee2mqtt#33969](https://github.com/Koenkk/zigbee2mqtt/issues/33969)), so plain colours come out pastel. With this on, the integration corrects them before sending. Turn it off from the integration's options once your Zigbee2MQTT release includes [Koenkk/zigbee-herdsman-converters#14165](https://github.com/Koenkk/zigbee-herdsman-converters/pull/14165), or colours will look oversaturated.
+- **Correct gradient colors**: Zigbee2MQTT skips sRGB gamma correction for gradients ([Koenkk/zigbee2mqtt#33969](https://github.com/Koenkk/zigbee2mqtt/issues/33969)), so plain colors come out pastel. With this on, the integration corrects them before sending. Turn it off from the integration's options once your Zigbee2MQTT release includes [Koenkk/zigbee-herdsman-converters#14165](https://github.com/Koenkk/zigbee-herdsman-converters/pull/14165), or colors will look oversaturated.
 
 ## How a preset is sent
 

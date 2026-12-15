@@ -1,4 +1,4 @@
-"""Colour and animation maths."""
+"""Color and animation math."""
 
 import pytest
 
@@ -32,7 +32,7 @@ VERIFIED_ON_DEVICE = {
 
 
 @pytest.mark.parametrize("name", list(VERIFIED_ON_DEVICE))
-def test_linearize_matches_colours_verified_on_device(name: str) -> None:
+def test_linearize_matches_colors_verified_on_device(name: str) -> None:
     assert [linearize(c) for c in DEFAULT_PRESETS[name].colors] == VERIFIED_ON_DEVICE[name]
 
 
@@ -55,7 +55,7 @@ def test_slide_rotates_one_position_per_step() -> None:
     assert animation_frame(SLIDE, colors, "linear", 254, 3)["gradient"] == colors
 
 
-def test_twinkle_flashes_one_colour_white_then_restores() -> None:
+def test_twinkle_flashes_one_color_white_then_restores() -> None:
     colors = ["#A", "#B", "#C"]
     odd = animation_frame(TWINKLE, colors, "scattered", 254, 1, pick=lambda n: 2)
     even = animation_frame(TWINKLE, colors, "scattered", 254, 2)

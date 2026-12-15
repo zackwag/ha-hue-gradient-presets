@@ -90,7 +90,7 @@ class GradientController:
         self._stop_animation()
         self._notify()
 
-        # A running Hue effect paints the string one colour and hides the gradient.
+        # A running Hue effect paints the string one color and hides the gradient.
         await self._publish({"state": "ON", "effect": "stop_hue_effect"})
         await self._publish(
             {

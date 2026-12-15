@@ -327,7 +327,7 @@ async def test_deleting_the_active_preset_stops_it(hass: HomeAssistant, mqtt_moc
     assert "Candy Cane" not in hass.states.get(preset).attributes["options"]
 
 
-async def test_turning_off_colour_correction_repaints_the_light(
+async def test_turning_off_color_correction_repaints_the_light(
     hass: HomeAssistant, mqtt_mock
 ) -> None:
     preset, _ = await setup(hass, mqtt_mock, light_state="on")
