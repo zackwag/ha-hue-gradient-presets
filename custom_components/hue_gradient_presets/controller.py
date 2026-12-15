@@ -15,7 +15,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 
 from . import const
-from .presets import NONE, PRESETS, Preset, animation_frame, linearize
+from .presets import NONE, Preset, animation_frame, linearize, preset_from_data
 
 
 class GradientController:
@@ -32,14 +32,26 @@ class GradientController:
         self.hass = hass
         self.device = device
         self.light_entity_id = light_entity_id
+        self._entry = entry
         self._topic = f"{topic}/set"
         self._linearize: bool = entry.options.get(const.CONF_LINEARIZE, True)
-        self.preset: str | None = None
+        self.presets: dict[str, Preset] = {}
+        self.names: dict[str, str] = {}
+        self._load_presets()
+        self.preset_id: str | None = None
         self.animate = True
         self._active: Preset | None = None
         self._step = 0
         self._cancel_animation: CALLBACK_TYPE | None = None
         self._listeners: list[Callable[[], None]] = []
+
+    @property
+    def preset(self) -> str | None:
+        """Name of the last preset applied, if it still exists."""
+        return self.names.get(self.preset_id) if self.preset_id else None
+
+    def preset_id_for(self, name: str) -> str | None:
+        return next((pid for pid, n in self.names.items() if n == name), None)
 
     @property
     def light_on(self) -> bool:
@@ -66,14 +78,14 @@ class GradientController:
         return lambda: self._listeners.remove(update)
 
     async def async_apply(
-        self, name: str, brightness: int | None = None, animation: str | None = None
+        self, preset_id: str, brightness: int | None = None, animation: str | None = None
     ) -> None:
-        preset = PRESETS[name]
+        preset = self.presets[preset_id]
         if brightness is not None:
             preset = replace(preset, brightness=brightness)
         if animation is not None:
             preset = replace(preset, animation=animation)
-        self.preset = name
+        self.preset_id = preset_id
         self._active = preset
         self._stop_animation()
         self._notify()
@@ -108,12 +120,35 @@ class GradientController:
         self._notify()
 
     @callback
-    def async_restore(self, preset: str | None) -> None:
+    def async_restore(self, name: str | None) -> None:
         """Resume a preset restored at startup, without re-sending it to the light."""
-        if preset in PRESETS:
-            self.preset = preset
+        if name is not None and (preset_id := self.preset_id_for(name)) is not None:
+            self.preset_id = preset_id
             self._start_animation()
             self._notify()
+
+    async def async_entry_updated(self) -> None:
+        """Presets or options changed: show edits on the light straight away."""
+        before = self.presets.get(self.preset_id) if self.preset_id else None
+        linearize_before = self._linearize
+        self._linearize = self._entry.options.get(const.CONF_LINEARIZE, True)
+        self._load_presets()
+        changed = before != self.presets.get(self.preset_id) or self._linearize != linearize_before
+        if self.preset_id is not None and self.preset_id not in self.presets:
+            self.preset_id = None
+            self._active = None
+            self._stop_animation()
+        elif self.preset_id is not None and self.light_on and changed:
+            await self.async_apply(self.preset_id)
+            return
+        self._notify()
+
+    def _load_presets(self) -> None:
+        subentries = [
+            s for s in self._entry.subentries.values() if s.subentry_type == const.SUBENTRY_PRESET
+        ]
+        self.presets = {s.subentry_id: preset_from_data(s.data) for s in subentries}
+        self.names = {s.subentry_id: s.title for s in subentries}
 
     @callback
     def _async_light_changed(self, event: Event[EventStateChangedData]) -> None:
@@ -134,8 +169,8 @@ class GradientController:
     @callback
     def _start_animation(self) -> None:
         self._stop_animation()
-        if self._active is None and self.preset is not None:
-            self._active = PRESETS[self.preset]
+        if self._active is None and self.preset_id is not None:
+            self._active = self.presets[self.preset_id]
         if not self.animate or not self.light_on or self._active is None:
             return
         if self._active.animation == NONE:

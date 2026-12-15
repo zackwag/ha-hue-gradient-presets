@@ -7,6 +7,13 @@ DOMAIN = "hue_gradient_presets"
 CONF_DEVICE = "device"
 CONF_LINEARIZE = "linearize"
 
+SUBENTRY_PRESET = "preset"
+CONF_NAME = "name"
+CONF_COLORS = "colors"
+CONF_STYLE = "style"
+CONF_ANIMATION = "animation"
+CONF_BRIGHTNESS = "brightness"
+
 OFF_OPTION = "Off"
 ATTR_LAST_PRESET = "last_preset"
 

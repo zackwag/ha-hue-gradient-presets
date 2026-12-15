@@ -4,13 +4,13 @@ from typing import Any
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import HueGradientConfigEntry
-from .const import ATTR_LAST_PRESET, OFF_OPTION
+from .const import ATTR_LAST_PRESET, DOMAIN, OFF_OPTION
 from .controller import GradientController
-from .presets import PRESETS
 
 
 async def async_setup_entry(
@@ -30,8 +30,11 @@ class PresetSelect(RestoreEntity, SelectEntity):
     def __init__(self, entry: HueGradientConfigEntry) -> None:
         self._controller: GradientController = entry.runtime_data
         self._attr_unique_id = f"{entry.entry_id}_preset"
-        self._attr_options = [*PRESETS, OFF_OPTION]
         self.device_entry = entry.runtime_data.device
+
+    @property
+    def options(self) -> list[str]:
+        return [*self._controller.names.values(), OFF_OPTION]
 
     @property
     def current_option(self) -> str | None:
@@ -51,10 +54,16 @@ class PresetSelect(RestoreEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         if option == OFF_OPTION:
             await self._controller.async_turn_off()
-        else:
-            await self._controller.async_apply(option)
+        elif (preset_id := self._controller.preset_id_for(option)) is not None:
+            await self._controller.async_apply(preset_id)
 
     async def async_apply_preset(
         self, preset: str, brightness: int | None = None, animation: str | None = None
     ) -> None:
-        await self._controller.async_apply(preset, brightness, animation)
+        if (preset_id := self._controller.preset_id_for(preset)) is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="unknown_preset",
+                translation_placeholders={"preset": preset},
+            )
+        await self._controller.async_apply(preset_id, brightness, animation)

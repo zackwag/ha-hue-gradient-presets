@@ -30,6 +30,8 @@ data:
 
 ## Presets
 
+Each light starts with these presets:
+
 | Preset | Style | Animation |
 | --- | --- | --- |
 | Classic Glow | scattered | twinkle |
@@ -41,7 +43,19 @@ data:
 | Evergreen & Gold | scattered | slide |
 | Silent Night | scattered | breathe (brightness 60) |
 
-The presets are built in for now. Editing them, or adding your own, from the UI is planned.
+They're yours to change. On the integration's entry under **Settings > Devices & services > Hue Gradient Presets**:
+
+- **Add preset** creates a new one.
+- Each preset's edit button changes its name, colours, style, animation or brightness.
+- Each preset's menu deletes it.
+
+A preset has 1 to 9 colours, painted along the light in order:
+
+- **Linear** runs them end to end.
+- **Scattered** mixes them along the string.
+- **Mirrored** runs them out from the middle.
+
+Changes show up straight away. Editing the preset that's on the light repaints it, renaming it keeps it selected, and deleting it stops its animation.
 
 ## Installation
 

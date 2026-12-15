@@ -6,6 +6,8 @@ from datetime import timedelta
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, State
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
@@ -16,6 +18,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.hue_gradient_presets import const
+from custom_components.hue_gradient_presets.config_flow import default_subentries
 from custom_components.hue_gradient_presets.const import CONF_DEVICE, CONF_LINEARIZE, DOMAIN
 
 from .common import IEEE, add_z2m_device
@@ -55,6 +58,7 @@ async def setup(hass: HomeAssistant, mqtt_mock, light_state="off", linearize=Tru
         data={CONF_DEVICE: device_id},
         options={CONF_LINEARIZE: linearize},
         unique_id=IEEE,
+        subentries_data=default_subentries(),
     )
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -222,3 +226,125 @@ async def test_removed_device_fails_setup(hass: HomeAssistant, mqtt_mock) -> Non
     entry.add_to_hass(hass)
     assert not await hass.config_entries.async_setup(entry.entry_id)
     assert entry.state is ConfigEntryState.SETUP_ERROR
+
+
+def preset_id(hass: HomeAssistant, name: str) -> str:
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    return next(s.subentry_id for s in entry.subentries.values() if s.title == name)
+
+
+async def preset_flow(hass: HomeAssistant, data: dict, subentry_id: str | None = None):
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    context = {"source": "user"}
+    if subentry_id is not None:
+        context = {"source": "reconfigure", "subentry_id": subentry_id}
+    flow = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "preset"), context=context
+    )
+    result = await hass.config_entries.subentries.async_configure(flow["flow_id"], data)
+    await hass.async_block_till_done()
+    return result
+
+
+PINK = {
+    "name": "Pink",
+    "colors": ["#ff0000", "#ffffff"],
+    "style": "linear",
+    "animation": "none",
+    "brightness": 200,
+}
+
+
+async def test_new_preset_can_be_selected(hass: HomeAssistant, mqtt_mock) -> None:
+    preset, _ = await setup(hass, mqtt_mock)
+    result = await preset_flow(hass, PINK)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert hass.states.get(preset).attributes["options"][-2:] == ["Pink", "Off"]
+
+    await select(hass, preset, "Pink")
+    assert published(mqtt_mock)[1:] == [
+        {
+            "state": "ON",
+            "brightness": 254,
+            "gradient": ["#FF0000", "#FFFFFF"],
+            "gradient_style": "linear",
+        },
+        {"brightness": 200},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("change", "error"),
+    [
+        ({"name": "candy cane"}, {"name": "name_taken"}),
+        ({"name": " off "}, {"name": "name_taken"}),
+        ({"colors": []}, {"colors": "invalid_colors"}),
+        ({"colors": ["#FF0000"] * 10}, {"colors": "invalid_colors"}),
+    ],
+)
+async def test_preset_form_rejects(hass: HomeAssistant, mqtt_mock, change, error) -> None:
+    await setup(hass, mqtt_mock)
+    result = await preset_flow(hass, {**PINK, **change})
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == error
+
+
+async def test_editing_the_active_preset_repaints_the_light(hass: HomeAssistant, mqtt_mock) -> None:
+    preset, _ = await setup(hass, mqtt_mock, light_state="on")
+    await select(hass, preset, "Candy Cane")
+    published(mqtt_mock)
+
+    result = await preset_flow(hass, {**PINK, "name": "Candy Cane"}, preset_id(hass, "Candy Cane"))
+    assert result["type"] is FlowResultType.ABORT
+    assert published(mqtt_mock)[1]["gradient"] == ["#FF0000", "#FFFFFF"]
+
+
+async def test_renaming_the_active_preset_keeps_it_selected_without_resending(
+    hass: HomeAssistant, mqtt_mock
+) -> None:
+    preset, _ = await setup(hass, mqtt_mock, light_state="on")
+    await select(hass, preset, "Silent Night")
+    published(mqtt_mock)
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    subentry = entry.subentries[preset_id(hass, "Silent Night")]
+    await preset_flow(hass, {"name": "Quiet Night", **subentry.data}, subentry.subentry_id)
+    assert published(mqtt_mock) == []
+    assert hass.states.get(preset).state == "Quiet Night"
+
+
+async def test_deleting_the_active_preset_stops_it(hass: HomeAssistant, mqtt_mock) -> None:
+    preset, _ = await setup(hass, mqtt_mock, light_state="on")
+    await select(hass, preset, "Candy Cane")
+    published(mqtt_mock)
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    hass.config_entries.async_remove_subentry(entry, preset_id(hass, "Candy Cane"))
+    await hass.async_block_till_done()
+    await tick(hass, 2)
+    assert published(mqtt_mock) == []
+    assert hass.states.get(preset).state == "unknown"
+    assert "Candy Cane" not in hass.states.get(preset).attributes["options"]
+
+
+async def test_turning_off_colour_correction_repaints_the_light(
+    hass: HomeAssistant, mqtt_mock
+) -> None:
+    preset, _ = await setup(hass, mqtt_mock, light_state="on")
+    await select(hass, preset, "Candy Cane")
+    published(mqtt_mock)
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(flow["flow_id"], {CONF_LINEARIZE: False})
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    assert published(mqtt_mock)[1]["gradient"] == ["#D50000", "#FFFFFF", "#D50000", "#FFFFFF"]
+
+
+async def test_apply_preset_rejects_unknown_names(hass: HomeAssistant, mqtt_mock) -> None:
+    preset, _ = await setup(hass, mqtt_mock)
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN, "apply_preset", {"entity_id": preset, "preset": "Nope"}, blocking=True
+        )

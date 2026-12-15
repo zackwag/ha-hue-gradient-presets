@@ -1,14 +1,21 @@
-"""Built-in presets and the colour and animation maths, free of Home Assistant."""
+"""Preset data, the built-in defaults, and the colour and animation maths, free of Home Assistant."""
 
 import random
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from typing import Any
 
 SLIDE = "slide"
 TWINKLE = "twinkle"
 BREATHE = "breathe"
 NONE = "none"
 ANIMATIONS = [SLIDE, TWINKLE, BREATHE, NONE]
+STYLES = ["linear", "scattered", "mirrored"]
+
+# Zigbee2MQTT rejects gradients of more than 9 colours.
+MAX_COLORS = 9
+_HEX = re.compile(r"#[0-9A-F]{6}")
 
 WHITE = "#FFFFFF"
 
@@ -23,7 +30,8 @@ class Preset:
     brightness: int = 254
 
 
-PRESETS: dict[str, Preset] = {
+# Seeded as each light's preset subentries when it is added.
+DEFAULT_PRESETS: dict[str, Preset] = {
     "Classic Glow": Preset(("#C8102E", "#00843D", "#FFF4E0"), "scattered", TWINKLE),
     "Candy Cane": Preset(("#D50000", WHITE, "#D50000", WHITE), "linear", SLIDE),
     "Old-Fashioned Multicolor": Preset(
@@ -35,6 +43,29 @@ PRESETS: dict[str, Preset] = {
     "Evergreen & Gold": Preset(("#0B6623", "#FFD700", "#0B6623"), "scattered", SLIDE),
     "Silent Night": Preset(("#1A237E", "#3949AB", WHITE), "scattered", BREATHE, 60),
 }
+
+
+def preset_from_data(data: Mapping[str, Any]) -> Preset:
+    return Preset(tuple(data["colors"]), data["style"], data["animation"], int(data["brightness"]))
+
+
+def preset_to_data(preset: Preset) -> dict[str, Any]:
+    return {
+        "colors": list(preset.colors),
+        "style": preset.style,
+        "animation": preset.animation,
+        "brightness": preset.brightness,
+    }
+
+
+def normalize_colors(colors: list[str]) -> list[str] | None:
+    """Upper-case hex colours, or None unless there are 1 to MAX_COLORS valid ones."""
+    normalized = [c.strip().upper() for c in colors]
+    if not 1 <= len(normalized) <= MAX_COLORS:
+        return None
+    if not all(_HEX.fullmatch(c) for c in normalized):
+        return None
+    return normalized
 
 
 def _srgb_to_linear(channel: float) -> float:
