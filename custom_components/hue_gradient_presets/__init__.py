@@ -16,7 +16,7 @@ from . import const, z2m
 from .controller import GradientController
 from .presets import ANIMATIONS
 
-PLATFORMS = [Platform.SELECT, Platform.SWITCH]
+PLATFORMS = [Platform.BUTTON, Platform.SELECT, Platform.SWITCH]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(const.DOMAIN)
 
 type HueGradientConfigEntry = ConfigEntry[GradientController]

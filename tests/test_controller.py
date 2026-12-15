@@ -20,6 +20,7 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.hue_gradient_presets import const
 from custom_components.hue_gradient_presets.config_flow import default_subentries
 from custom_components.hue_gradient_presets.const import CONF_DEVICE, CONF_LINEARIZE, DOMAIN
+from custom_components.hue_gradient_presets.presets import DEFAULT_PRESETS
 
 from .common import IEEE, add_z2m_device
 
@@ -348,3 +349,33 @@ async def test_apply_preset_rejects_unknown_names(hass: HomeAssistant, mqtt_mock
         await hass.services.async_call(
             DOMAIN, "apply_preset", {"entity_id": preset, "preset": "Nope"}, blocking=True
         )
+
+
+async def press_restore(hass: HomeAssistant) -> None:
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    button = er.async_get(hass).async_get_entity_id(
+        "button", DOMAIN, f"{entry.entry_id}_restore_presets"
+    )
+    await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
+    await hass.async_block_till_done()
+
+
+async def test_restore_adds_back_deleted_stock_presets_only(hass: HomeAssistant, mqtt_mock) -> None:
+    preset, _ = await setup(hass, mqtt_mock)
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    hass.config_entries.async_remove_subentry(entry, preset_id(hass, "Candy Cane"))
+    hass.config_entries.async_remove_subentry(entry, preset_id(hass, "Gold"))
+    edited = entry.subentries[preset_id(hass, "Silent Night")]
+    await preset_flow(hass, {**PINK, "name": "Silent Night"}, edited.subentry_id)
+    await preset_flow(hass, PINK)
+    await hass.async_block_till_done()
+
+    await press_restore(hass)
+
+    titles = [s.title for s in entry.subentries.values()]
+    assert sorted(titles) == sorted([*DEFAULT_PRESETS, "Pink"])
+    assert entry.subentries[edited.subentry_id].data["colors"] == ["#FF0000", "#FFFFFF"]
+    assert {"Candy Cane", "Gold"} <= set(hass.states.get(preset).attributes["options"])
+
+    await press_restore(hass)
+    assert len(entry.subentries) == len(DEFAULT_PRESETS) + 1
