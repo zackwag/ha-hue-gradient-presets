@@ -52,6 +52,7 @@ Each light starts with these presets. Only the first eight have been tried on a 
 | Northern Lights | mirrored | slide |
 | Ocean | linear | slide |
 | New Year's Eve | scattered | twinkle |
+| Warm White, Cool White, Red, Green, Blue, Purple, Gold | solid | none |
 
 They're yours to change. On the integration's entry under **Settings > Devices & services > Hue Gradient Presets**:
 

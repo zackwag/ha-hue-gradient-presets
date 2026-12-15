@@ -52,6 +52,14 @@ DEFAULT_PRESETS: dict[str, Preset] = {
     "Northern Lights": Preset(("#00E676", "#1DE9B6", "#2979FF", "#D500F9"), "mirrored", SLIDE),
     "Ocean": Preset(("#0D47A1", "#0288D1", "#26C6DA", "#E0F7FA"), "linear", SLIDE),
     "New Year's Eve": Preset(("#FFD700", WHITE, "#FFB300"), "scattered", TWINKLE),
+    # Solid colours last: the select can't group options, so they stay together at the end.
+    "Warm White": Preset(("#FFE7C2",), "linear", NONE),
+    "Cool White": Preset((WHITE,), "linear", NONE),
+    "Red": Preset(("#D50000",), "linear", NONE),
+    "Green": Preset(("#00C853",), "linear", NONE),
+    "Blue": Preset(("#1565C0",), "linear", NONE),
+    "Purple": Preset(("#7B1FA2",), "linear", NONE),
+    "Gold": Preset(("#FFB300",), "linear", NONE),
 }
 
 
