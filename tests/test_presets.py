@@ -2,12 +2,16 @@
 
 import pytest
 
+from custom_components.hue_gradient_presets.const import OFF_OPTION
 from custom_components.hue_gradient_presets.presets import (
+    ANIMATIONS,
     BREATHE,
     DEFAULT_PRESETS,
     NONE,
     SLIDE,
+    STYLES,
     TWINKLE,
+    Preset,
     animation_frame,
     linearize,
     normalize_colors,
@@ -27,9 +31,18 @@ VERIFIED_ON_DEVICE = {
 }
 
 
-@pytest.mark.parametrize("name", list(DEFAULT_PRESETS))
+@pytest.mark.parametrize("name", list(VERIFIED_ON_DEVICE))
 def test_linearize_matches_colours_verified_on_device(name: str) -> None:
     assert [linearize(c) for c in DEFAULT_PRESETS[name].colors] == VERIFIED_ON_DEVICE[name]
+
+
+@pytest.mark.parametrize(("name", "preset"), DEFAULT_PRESETS.items())
+def test_default_presets_are_valid(name: str, preset: Preset) -> None:
+    assert normalize_colors(list(preset.colors)) == list(preset.colors)
+    assert preset.style in STYLES
+    assert preset.animation in ANIMATIONS
+    assert 1 <= preset.brightness <= 254
+    assert name.casefold() != OFF_OPTION.casefold()
 
 
 def test_linearize_black() -> None:
