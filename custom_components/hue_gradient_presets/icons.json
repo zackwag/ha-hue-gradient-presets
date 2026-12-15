@@ -9,6 +9,11 @@
       "animation": {
         "default": "mdi:animation-play"
       }
+    },
+    "button": {
+      "restore_presets": {
+        "default": "mdi:restore"
+      }
     }
   },
   "services": {

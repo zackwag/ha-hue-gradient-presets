@@ -45,6 +45,11 @@
       "animation": {
         "name": "Animation"
       }
+    },
+    "button": {
+      "restore_presets": {
+        "name": "Restore stock presets"
+      }
     }
   },
   "selector": {
