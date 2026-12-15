@@ -42,6 +42,24 @@ DEFAULT_PRESETS: dict[str, Preset] = {
     "Grinch Mode": Preset(("#76FF03", "#1B5E20", "#D50000"), "mirrored", SLIDE),
     "Evergreen & Gold": Preset(("#0B6623", "#FFD700", "#0B6623"), "scattered", SLIDE),
     "Silent Night": Preset(("#1A237E", "#3949AB", WHITE), "scattered", BREATHE, 60),
+    "Spooky Halloween": Preset(("#FF6D00", "#7B1FA2", "#76FF03"), "scattered", TWINKLE),
+    "Fourth of July": Preset(("#D50000", WHITE, "#1565C0"), "linear", SLIDE),
+    "Sweetheart": Preset(("#D50000", "#FFB6C1", "#E040FB"), "scattered", BREATHE),
+    "Shamrock": Preset(("#00C853", "#CCFF90", "#FFD600"), "scattered", TWINKLE),
+    "Festival of Lights": Preset(("#1565C0", WHITE, "#FFC400"), "scattered", TWINKLE),
+    "Autumn Harvest": Preset(("#D84315", "#FF8F00", "#FFC400"), "linear", BREATHE),
+    "Sunset": Preset(("#FF1744", "#FF6D00", "#FFC400", "#7C4DFF"), "linear", SLIDE),
+    "Northern Lights": Preset(("#00E676", "#1DE9B6", "#2979FF", "#D500F9"), "mirrored", SLIDE),
+    "Ocean": Preset(("#0D47A1", "#0288D1", "#26C6DA", "#E0F7FA"), "linear", SLIDE),
+    "New Year's Eve": Preset(("#FFD700", WHITE, "#FFB300"), "scattered", TWINKLE),
+    # Solid colours last: the select can't group options, so they stay together at the end.
+    "Warm White": Preset(("#FFE7C2",), "linear", NONE),
+    "Cool White": Preset((WHITE,), "linear", NONE),
+    "Red": Preset(("#D50000",), "linear", NONE),
+    "Green": Preset(("#00C853",), "linear", NONE),
+    "Blue": Preset(("#1565C0",), "linear", NONE),
+    "Purple": Preset(("#7B1FA2",), "linear", NONE),
+    "Gold": Preset(("#FFB300",), "linear", NONE),
 }
 
 

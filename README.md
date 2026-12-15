@@ -30,7 +30,7 @@ data:
 
 ## Presets
 
-Each light starts with these presets:
+Each light starts with these presets. Only the first eight have been tried on a real light so far:
 
 | Preset | Style | Animation |
 | --- | --- | --- |
@@ -42,6 +42,17 @@ Each light starts with these presets:
 | Grinch Mode | mirrored | slide |
 | Evergreen & Gold | scattered | slide |
 | Silent Night | scattered | breathe (brightness 60) |
+| Spooky Halloween | scattered | twinkle |
+| Fourth of July | linear | slide |
+| Sweetheart | scattered | breathe |
+| Shamrock | scattered | twinkle |
+| Festival of Lights | scattered | twinkle |
+| Autumn Harvest | linear | breathe |
+| Sunset | linear | slide |
+| Northern Lights | mirrored | slide |
+| Ocean | linear | slide |
+| New Year's Eve | scattered | twinkle |
+| Warm White, Cool White, Red, Green, Blue, Purple, Gold | solid | none |
 
 They're yours to change. On the integration's entry under **Settings > Devices & services > Hue Gradient Presets**:
 
