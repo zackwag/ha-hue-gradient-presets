@@ -1,15 +1,18 @@
 """Animated gradient presets for Philips Hue gradient lights on Zigbee2MQTT."""
 
 import voluptuous as vol
+from homeassistant.components import mqtt
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import service
 from homeassistant.helpers.typing import ConfigType
 
-from . import const
+from . import const, z2m
 from .controller import GradientController
 from .presets import ANIMATIONS, PRESETS
 
@@ -36,7 +39,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: HueGradientConfigEntry) -> bool:
-    controller = GradientController(hass, entry)
+    device = dr.async_get(hass).async_get(entry.data[const.CONF_DEVICE])
+    if device is None:
+        raise ConfigEntryError("The light's device was removed; delete this entry and add it again")
+    light = z2m.light_entity(hass, device.id)
+    if light is None:
+        raise ConfigEntryError(f"{device.name} no longer has an enabled light entity")
+    if not await mqtt.async_wait_for_mqtt_client(hass):
+        raise ConfigEntryNotReady("MQTT is not available")
+    # Looked up on every start, so a rename in Zigbee2MQTT is picked up on reload.
+    topic = await z2m.async_resolve_topic(hass, entry.unique_id, device.name or "")
+    controller = GradientController(hass, entry, device, light, topic)
     entry.runtime_data = controller
     entry.async_on_unload(controller.async_start())
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

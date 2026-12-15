@@ -3,21 +3,21 @@
     "step": {
       "user": {
         "title": "Add a Hue gradient light",
-        "description": "Pick a Philips Hue gradient light (Festavia, Play gradient, Gradient Signe) that Zigbee2MQTT exposes.",
+        "description": "Pick the device of a Philips Hue gradient light (Festavia, Play gradient, Gradient Signe) that Zigbee2MQTT exposes. Its topic is looked up from Zigbee2MQTT.",
         "data": {
-          "light": "Light",
-          "topic": "Zigbee2MQTT topic",
+          "device": "Device",
           "linearize": "Correct gradient colours"
         },
         "data_description": {
-          "light": "The light entity Zigbee2MQTT created for the device.",
-          "topic": "The device's topic, such as `zigbee2mqtt/Christmas Tree`. Leave empty to use `zigbee2mqtt/` plus the device's name.",
+          "device": "The light's device. Only Zigbee2MQTT lights that take gradients can be added.",
           "linearize": "Zigbee2MQTT doesn't apply sRGB gamma to gradient colours, so they come out pastel. Turn this off once your Zigbee2MQTT release includes the fix, or colours will look oversaturated."
         }
       }
     },
     "error": {
-      "topic_required": "Couldn't work out the topic from the light's device. Enter it."
+      "not_zigbee2mqtt": "That device doesn't come from Zigbee2MQTT.",
+      "no_light": "That device has no enabled light entity.",
+      "no_gradient": "That light doesn't take gradients."
     },
     "abort": {
       "already_configured": "This light is already set up."

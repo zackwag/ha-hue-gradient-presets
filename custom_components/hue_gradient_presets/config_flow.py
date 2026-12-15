@@ -1,4 +1,4 @@
-"""Config flow: pick a Zigbee2MQTT gradient light."""
+"""Config flow: pick a Zigbee2MQTT gradient light's device."""
 
 from typing import Any
 
@@ -10,24 +10,26 @@ from homeassistant.config_entries import (
     OptionsFlowWithReload,
 )
 from homeassistant.core import callback
-from homeassistant.helpers.device import async_entity_id_to_device
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.selector import (
     BooleanSelector,
-    EntitySelector,
-    EntitySelectorConfig,
-    TextSelector,
+    DeviceSelector,
+    DeviceSelectorConfig,
+    EntityFilterSelectorConfig,
 )
 
-from .const import CONF_LIGHT, CONF_LINEARIZE, CONF_TOPIC, DOMAIN
+from . import z2m
+from .const import CONF_DEVICE, CONF_LINEARIZE, DOMAIN
 
 LINEARIZE_SCHEMA = vol.Schema({vol.Required(CONF_LINEARIZE, default=True): BooleanSelector()})
 
 USER_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_LIGHT): EntitySelector(
-            EntitySelectorConfig(domain="light", integration="mqtt")
+        vol.Required(CONF_DEVICE): DeviceSelector(
+            DeviceSelectorConfig(
+                integration="mqtt", entity=EntityFilterSelectorConfig(domain="light")
+            )
         ),
-        vol.Optional(CONF_TOPIC): TextSelector(),
     }
 ).extend(LINEARIZE_SCHEMA.schema)
 
@@ -38,17 +40,20 @@ class HueGradientPresetsConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            light = user_input[CONF_LIGHT]
-            await self.async_set_unique_id(light)
-            self._abort_if_unique_id_configured()
-            topic = (user_input.get(CONF_TOPIC) or self._default_topic(light) or "").rstrip("/")
-            if not topic:
-                errors[CONF_TOPIC] = "topic_required"
+            device = dr.async_get(self.hass).async_get(user_input[CONF_DEVICE])
+            ieee = z2m.ieee_address(device) if device else None
+            if device is None or ieee is None:
+                errors[CONF_DEVICE] = "not_zigbee2mqtt"
+            elif z2m.light_entity(self.hass, device.id) is None:
+                errors[CONF_DEVICE] = "no_light"
+            elif not z2m.has_gradient(self.hass, device.id, ieee):
+                errors[CONF_DEVICE] = "no_gradient"
             else:
-                state = self.hass.states.get(light)
+                await self.async_set_unique_id(ieee)
+                self._abort_if_unique_id_configured()
                 return self.async_create_entry(
-                    title=state.name if state else light,
-                    data={CONF_LIGHT: light, CONF_TOPIC: topic},
+                    title=device.name_by_user or device.name or ieee,
+                    data={CONF_DEVICE: device.id},
                     options={CONF_LINEARIZE: user_input[CONF_LINEARIZE]},
                 )
         return self.async_show_form(
@@ -56,14 +61,6 @@ class HueGradientPresetsConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input),
             errors=errors,
         )
-
-    def _default_topic(self, light: str) -> str | None:
-        # Zigbee2MQTT names the HA device after the device's friendly name, which
-        # is also its topic under the default `zigbee2mqtt` base topic.
-        device = async_entity_id_to_device(self.hass, light)
-        if device is None or not device.name:
-            return None
-        return f"zigbee2mqtt/{device.name}"
 
     @staticmethod
     @callback

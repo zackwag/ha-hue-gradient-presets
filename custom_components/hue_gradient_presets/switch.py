@@ -5,7 +5,6 @@ from typing import Any
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import STATE_OFF
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device import async_entity_id_to_device
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
@@ -30,9 +29,7 @@ class AnimationSwitch(RestoreEntity, SwitchEntity):
     def __init__(self, entry: HueGradientConfigEntry) -> None:
         self._controller: GradientController = entry.runtime_data
         self._attr_unique_id = f"{entry.entry_id}_animation"
-        self.device_entry = async_entity_id_to_device(
-            entry.runtime_data.hass, entry.runtime_data.light_entity_id
-        )
+        self.device_entry = entry.runtime_data.device
 
     @property
     def is_on(self) -> bool:

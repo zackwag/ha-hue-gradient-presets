@@ -4,6 +4,7 @@ import json
 from datetime import timedelta
 
 import pytest
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
@@ -15,12 +16,9 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.hue_gradient_presets import const
-from custom_components.hue_gradient_presets.const import (
-    CONF_LIGHT,
-    CONF_LINEARIZE,
-    CONF_TOPIC,
-    DOMAIN,
-)
+from custom_components.hue_gradient_presets.const import CONF_DEVICE, CONF_LINEARIZE, DOMAIN
+
+from .common import IEEE, add_z2m_device
 
 LIGHT = "light.tree"
 TOPIC = "zigbee2mqtt/Tree/set"
@@ -29,8 +27,11 @@ CANDY_CANE = ["#FF0000", "#FFFFFF", "#FF0000", "#FFFFFF"]
 
 
 @pytest.fixture(autouse=True)
-def no_brightness_delay(monkeypatch):
+def no_delays(monkeypatch):
+    # No bridge answers here, so the topic falls back to zigbee2mqtt/<device name>;
+    # test_z2m covers the lookup itself.
     monkeypatch.setattr(const, "BRIGHTNESS_DELAY", 0)
+    monkeypatch.setattr(const, "TOPIC_TIMEOUT", 0)
 
 
 @pytest.fixture(autouse=True)
@@ -40,18 +41,20 @@ async def unload_all(hass: HomeAssistant):
     # lingering-timer check then still catches anything we leak.
     yield
     for entry in hass.config_entries.async_entries():
-        await hass.config_entries.async_unload(entry.entry_id)
+        if entry.state is ConfigEntryState.LOADED:
+            await hass.config_entries.async_unload(entry.entry_id)
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=2))
     await hass.async_block_till_done()
 
 
 async def setup(hass: HomeAssistant, mqtt_mock, light_state="off", linearize=True):
+    device_id = add_z2m_device(hass)
     hass.states.async_set(LIGHT, light_state)
     entry = MockConfigEntry(
         domain=DOMAIN,
-        data={CONF_LIGHT: LIGHT, CONF_TOPIC: "zigbee2mqtt/Tree"},
+        data={CONF_DEVICE: device_id},
         options={CONF_LINEARIZE: linearize},
-        unique_id=LIGHT,
+        unique_id=IEEE,
     )
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -180,12 +183,12 @@ async def test_restart_resumes_animation_and_switch_state(hass: HomeAssistant, m
     mock_restore_cache(
         hass,
         [
-            State("select.preset", "Grinch Mode", {"last_preset": "Grinch Mode"}),
-            State("switch.animation", "on"),
+            State("select.tree_preset", "Grinch Mode", {"last_preset": "Grinch Mode"}),
+            State("switch.tree_animation", "on"),
         ],
     )
     preset, switch = await setup(hass, mqtt_mock, light_state="on")
-    assert (preset, switch) == ("select.preset", "switch.animation")
+    assert (preset, switch) == ("select.tree_preset", "switch.tree_animation")
     assert hass.states.get(preset).state == "Grinch Mode"
     assert published(mqtt_mock) == []
     await tick(hass)
@@ -196,11 +199,26 @@ async def test_restored_switch_off_stays_off(hass: HomeAssistant, mqtt_mock) -> 
     mock_restore_cache(
         hass,
         [
-            State("select.preset", "Grinch Mode", {"last_preset": "Grinch Mode"}),
-            State("switch.animation", "off"),
+            State("select.tree_preset", "Grinch Mode", {"last_preset": "Grinch Mode"}),
+            State("switch.tree_animation", "off"),
         ],
     )
     _, switch = await setup(hass, mqtt_mock, light_state="on")
     assert hass.states.get(switch).state == "off"
     await tick(hass, 2)
     assert published(mqtt_mock) == []
+
+
+async def test_entities_join_the_lights_device(hass: HomeAssistant, mqtt_mock) -> None:
+    preset, switch = await setup(hass, mqtt_mock)
+    registry = er.async_get(hass)
+    device_id = registry.async_get(LIGHT).device_id
+    assert registry.async_get(preset).device_id == device_id
+    assert registry.async_get(switch).device_id == device_id
+
+
+async def test_removed_device_fails_setup(hass: HomeAssistant, mqtt_mock) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_DEVICE: "gone"}, unique_id=IEEE)
+    entry.add_to_hass(hass)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_ERROR
