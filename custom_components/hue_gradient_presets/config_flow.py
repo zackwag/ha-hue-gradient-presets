@@ -16,7 +16,6 @@ from homeassistant.config_entries import (
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.selector import (
-    BooleanSelector,
     DeviceSelector,
     DeviceSelectorConfig,
     EntityFilterSelectorConfig,
@@ -35,11 +34,13 @@ from . import z2m
 from .const import (
     CONF_ANIMATION,
     CONF_BRIGHTNESS,
+    CONF_COLOR_CORRECTION,
     CONF_COLORS,
     CONF_DEVICE,
-    CONF_LINEARIZE,
     CONF_NAME,
     CONF_STYLE,
+    CORRECTION_AUTO,
+    CORRECTION_MODES,
     DOMAIN,
     OFF_OPTION,
     SUBENTRY_PRESET,
@@ -53,7 +54,17 @@ from .presets import (
     preset_to_data,
 )
 
-LINEARIZE_SCHEMA = vol.Schema({vol.Required(CONF_LINEARIZE, default=True): BooleanSelector()})
+CORRECTION_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_COLOR_CORRECTION, default=CORRECTION_AUTO): SelectSelector(
+            SelectSelectorConfig(
+                options=CORRECTION_MODES,
+                translation_key="color_correction",
+                mode=SelectSelectorMode.DROPDOWN,
+            )
+        )
+    }
+)
 
 USER_SCHEMA = vol.Schema(
     {
@@ -63,7 +74,7 @@ USER_SCHEMA = vol.Schema(
             )
         ),
     }
-).extend(LINEARIZE_SCHEMA.schema)
+).extend(CORRECTION_SCHEMA.schema)
 
 PRESET_SCHEMA = vol.Schema(
     {
@@ -127,7 +138,7 @@ class HueGradientPresetsConfigFlow(ConfigFlow, domain=DOMAIN):
                 return self.async_create_entry(
                     title=device.name_by_user or device.name or ieee,
                     data={CONF_DEVICE: device.id},
-                    options={CONF_LINEARIZE: user_input[CONF_LINEARIZE]},
+                    options={CONF_COLOR_CORRECTION: user_input[CONF_COLOR_CORRECTION]},
                     subentries=default_subentries(),
                 )
         return self.async_show_form(
@@ -157,7 +168,7 @@ class OptionsFlowHandler(OptionsFlow):
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                LINEARIZE_SCHEMA, self.config_entry.options
+                CORRECTION_SCHEMA, self.config_entry.options
             ),
         )
 

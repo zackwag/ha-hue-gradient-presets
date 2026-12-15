@@ -17,9 +17,9 @@ from pytest_homeassistant_custom_component.common import (
     mock_restore_cache,
 )
 
-from custom_components.hue_gradient_presets import const
+from custom_components.hue_gradient_presets import const, z2m
 from custom_components.hue_gradient_presets.config_flow import default_subentries
-from custom_components.hue_gradient_presets.const import CONF_DEVICE, CONF_LINEARIZE, DOMAIN
+from custom_components.hue_gradient_presets.const import CONF_COLOR_CORRECTION, CONF_DEVICE, DOMAIN
 from custom_components.hue_gradient_presets.presets import DEFAULT_PRESETS
 
 from .common import IEEE, add_z2m_device
@@ -51,13 +51,13 @@ async def unload_all(hass: HomeAssistant):
     await hass.async_block_till_done()
 
 
-async def setup(hass: HomeAssistant, mqtt_mock, light_state="off", linearize=True):
+async def setup(hass: HomeAssistant, mqtt_mock, light_state="off", correction="auto"):
     device_id = add_z2m_device(hass)
     hass.states.async_set(LIGHT, light_state)
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={CONF_DEVICE: device_id},
-        options={CONF_LINEARIZE: linearize},
+        options={CONF_COLOR_CORRECTION: correction},
         unique_id=IEEE,
         subentries_data=default_subentries(),
     )
@@ -101,8 +101,8 @@ async def test_preset_is_sent_in_the_order_the_light_needs(hass: HomeAssistant, 
     ]
 
 
-async def test_plain_srgb_when_linearize_is_off(hass: HomeAssistant, mqtt_mock) -> None:
-    preset, _ = await setup(hass, mqtt_mock, linearize=False)
+async def test_plain_srgb_when_correction_is_never(hass: HomeAssistant, mqtt_mock) -> None:
+    preset, _ = await setup(hass, mqtt_mock, correction="off")
     await select(hass, preset, "Candy Cane")
     gradient = published(mqtt_mock)[1]["gradient"]
     assert gradient == ["#D50000", "#FFFFFF", "#D50000", "#FFFFFF"]
@@ -337,7 +337,9 @@ async def test_turning_off_color_correction_repaints_the_light(
 
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     flow = await hass.config_entries.options.async_init(entry.entry_id)
-    await hass.config_entries.options.async_configure(flow["flow_id"], {CONF_LINEARIZE: False})
+    await hass.config_entries.options.async_configure(
+        flow["flow_id"], {CONF_COLOR_CORRECTION: "off"}
+    )
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
     assert published(mqtt_mock)[1]["gradient"] == ["#D50000", "#FFFFFF", "#D50000", "#FFFFFF"]
@@ -379,3 +381,30 @@ async def test_restore_adds_back_deleted_stock_presets_only(hass: HomeAssistant,
 
     await press_restore(hass)
     assert len(entry.subentries) == len(DEFAULT_PRESETS) + 1
+
+
+@pytest.mark.parametrize(
+    ("version", "correction", "corrected"),
+    [
+        ("26.139.0", "auto", True),
+        ("26.143.0", "auto", False),
+        (None, "auto", True),
+        ("26.143.0", "on", True),
+        ("26.139.0", "off", False),
+    ],
+)
+async def test_automatic_correction_follows_the_bridge_converters(
+    hass: HomeAssistant, mqtt_mock, monkeypatch, version, correction, corrected
+) -> None:
+    async def resolve(*_args):
+        return "zigbee2mqtt/Tree", "zigbee2mqtt"
+
+    async def converters(*_args):
+        return version
+
+    monkeypatch.setattr(z2m, "async_resolve_topic", resolve)
+    monkeypatch.setattr(z2m, "async_converters_version", converters)
+    preset, _ = await setup(hass, mqtt_mock, correction=correction)
+    await select(hass, preset, "Candy Cane")
+    gradient = published(mqtt_mock)[1]["gradient"]
+    assert gradient == (CANDY_CANE if corrected else ["#D50000", "#FFFFFF", "#D50000", "#FFFFFF"])

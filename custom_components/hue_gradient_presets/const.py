@@ -5,7 +5,11 @@ from datetime import timedelta
 DOMAIN = "hue_gradient_presets"
 
 CONF_DEVICE = "device"
-CONF_LINEARIZE = "linearize"
+CONF_COLOR_CORRECTION = "color_correction"
+CORRECTION_AUTO = "auto"
+CORRECTION_ON = "on"
+CORRECTION_OFF = "off"
+CORRECTION_MODES = [CORRECTION_AUTO, CORRECTION_ON, CORRECTION_OFF]
 
 SUBENTRY_PRESET = "preset"
 CONF_NAME = "name"
@@ -26,5 +30,5 @@ ATTR_ANIMATION = "animation"
 # second publish once the gradient has landed.
 BRIGHTNESS_DELAY = 1.0
 ANIMATION_INTERVAL = timedelta(seconds=4)
-# How long to wait for Zigbee2MQTT's retained device list before falling back.
+# How long to wait for each of Zigbee2MQTT's retained bridge messages before falling back.
 TOPIC_TIMEOUT = 5.0

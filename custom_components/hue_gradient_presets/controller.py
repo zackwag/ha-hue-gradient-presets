@@ -28,13 +28,15 @@ class GradientController:
         device: dr.DeviceEntry,
         light_entity_id: str,
         topic: str,
+        bridge_corrects: bool,
     ) -> None:
         self.hass = hass
         self.device = device
         self.light_entity_id = light_entity_id
         self._entry = entry
         self._topic = f"{topic}/set"
-        self._linearize: bool = entry.options.get(const.CONF_LINEARIZE, True)
+        self._bridge_corrects = bridge_corrects
+        self._linearize = self._should_linearize()
         self.presets: dict[str, Preset] = {}
         self.names: dict[str, str] = {}
         self._load_presets()
@@ -131,7 +133,7 @@ class GradientController:
         """Presets or options changed: show edits on the light straight away."""
         before = self.presets.get(self.preset_id) if self.preset_id else None
         linearize_before = self._linearize
-        self._linearize = self._entry.options.get(const.CONF_LINEARIZE, True)
+        self._linearize = self._should_linearize()
         self._load_presets()
         changed = before != self.presets.get(self.preset_id) or self._linearize != linearize_before
         if self.preset_id is not None and self.preset_id not in self.presets:
@@ -142,6 +144,12 @@ class GradientController:
             await self.async_apply(self.preset_id)
             return
         self._notify()
+
+    def _should_linearize(self) -> bool:
+        mode = self._entry.options.get(const.CONF_COLOR_CORRECTION, const.CORRECTION_AUTO)
+        if mode == const.CORRECTION_AUTO:
+            return not self._bridge_corrects
+        return mode == const.CORRECTION_ON
 
     def _load_presets(self) -> None:
         subentries = [
