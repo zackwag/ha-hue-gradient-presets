@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.3.2...v0.4.0) (2026-12-15)
+
+
+### Features
+
+* add a button to restore deleted stock presets ([#15](https://github.com/zackwag/ha-hue-gradient-presets/issues/15)) ([57e4d9c](https://github.com/zackwag/ha-hue-gradient-presets/commit/57e4d9c9244205b5853b2276ab4b3ac20ee563ed))
+
 ## [0.3.2](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.3.1...v0.3.2) (2026-12-15)
 
 
