@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.1.1...v0.2.0) (2026-12-15)
+
+
+### Features
+
+* add, edit and delete presets per light ([#7](https://github.com/zackwag/ha-hue-gradient-presets/issues/7)) ([d29f3cb](https://github.com/zackwag/ha-hue-gradient-presets/commit/d29f3cb7fb8f3cd0624c4e1506df8ef6cc003c8e))
+
 ## [0.1.1](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.1.0...v0.1.1) (2026-12-15)
 
 
