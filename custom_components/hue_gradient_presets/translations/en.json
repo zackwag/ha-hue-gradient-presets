@@ -6,11 +6,11 @@
         "description": "Pick the device of a Philips Hue gradient light (Festavia, Play gradient, Gradient Signe) that Zigbee2MQTT exposes. Its topic is looked up from Zigbee2MQTT.",
         "data": {
           "device": "Device",
-          "linearize": "Correct gradient colors"
+          "color_correction": "Correct gradient colors"
         },
         "data_description": {
           "device": "The light's device. Only Zigbee2MQTT lights that take gradients can be added.",
-          "linearize": "Zigbee2MQTT doesn't apply sRGB gamma to gradient colors, so they come out pastel. Turn this off once your Zigbee2MQTT release includes the fix, or colors will look oversaturated."
+          "color_correction": "Zigbee2MQTT releases before zigbee-herdsman-converters 26.143.0 don't apply sRGB gamma to gradients, so colors come out pastel. Automatic corrects them only on those releases, read from the bridge's info; Always and Never override it."
         }
       }
     },
@@ -27,10 +27,10 @@
     "step": {
       "init": {
         "data": {
-          "linearize": "Correct gradient colors"
+          "color_correction": "Correct gradient colors"
         },
         "data_description": {
-          "linearize": "Turn this off once your Zigbee2MQTT release applies sRGB gamma to gradients itself."
+          "color_correction": "Zigbee2MQTT releases before zigbee-herdsman-converters 26.143.0 don't apply sRGB gamma to gradients, so colors come out pastel. Automatic corrects them only on those releases, read from the bridge's info; Always and Never override it."
         }
       }
     }
@@ -66,6 +66,13 @@
         "linear": "Linear",
         "scattered": "Scattered",
         "mirrored": "Mirrored"
+      }
+    },
+    "color_correction": {
+      "options": {
+        "auto": "Automatic",
+        "on": "Always",
+        "off": "Never"
       }
     }
   },

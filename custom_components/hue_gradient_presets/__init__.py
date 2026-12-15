@@ -1,5 +1,7 @@
 """Animated gradient presets for Philips Hue gradient lights on Zigbee2MQTT."""
 
+import logging
+
 import voluptuous as vol
 from homeassistant.components import mqtt
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
@@ -15,6 +17,8 @@ from homeassistant.helpers.typing import ConfigType
 from . import const, z2m
 from .controller import GradientController
 from .presets import ANIMATIONS
+
+_LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = [Platform.BUTTON, Platform.SELECT, Platform.SWITCH]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(const.DOMAIN)
@@ -48,8 +52,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: HueGradientConfigEntry) 
     if not await mqtt.async_wait_for_mqtt_client(hass):
         raise ConfigEntryNotReady("MQTT is not available")
     # Looked up on every start, so a rename in Zigbee2MQTT is picked up on reload.
-    topic = await z2m.async_resolve_topic(hass, entry.unique_id, device.name or "")
-    controller = GradientController(hass, entry, device, light, topic)
+    topic, base = await z2m.async_resolve_topic(hass, entry.unique_id, device.name or "")
+    version = await z2m.async_converters_version(hass, base) if base else None
+    bridge_corrects = z2m.applies_gradient_gamma(version)
+    _LOGGER.debug(
+        "%s: converters %s, bridge corrects gradients: %s", topic, version, bridge_corrects
+    )
+    controller = GradientController(hass, entry, device, light, topic, bridge_corrects)
     entry.runtime_data = controller
     entry.async_on_unload(controller.async_start())
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))

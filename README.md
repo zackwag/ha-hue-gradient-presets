@@ -81,7 +81,7 @@ The light has to come from Zigbee2MQTT, and Home Assistant's MQTT integration ha
 ## Configuration
 
 - **Topic**: there's nothing to set. Each time it starts, the integration finds the device by its IEEE address in Zigbee2MQTT's retained `<base topic>/bridge/devices` list, so a custom base topic, a second Zigbee2MQTT instance and renaming the device in Zigbee2MQTT all work. After a rename, reload the integration or restart Home Assistant. If no bridge answers within 5 seconds, for example because the base topic contains a `/`, it falls back to `zigbee2mqtt/<device name>`.
-- **Correct gradient colors**: Zigbee2MQTT skips sRGB gamma correction for gradients ([Koenkk/zigbee2mqtt#33969](https://github.com/Koenkk/zigbee2mqtt/issues/33969)), so plain colors come out pastel. With this on, the integration corrects them before sending. Turn it off from the integration's options once your Zigbee2MQTT release includes [Koenkk/zigbee-herdsman-converters#14165](https://github.com/Koenkk/zigbee-herdsman-converters/pull/14165), or colors will look oversaturated.
+- **Correct gradient colors**: before zigbee-herdsman-converters 26.143.0 ([Koenkk/zigbee-herdsman-converters#14165](https://github.com/Koenkk/zigbee-herdsman-converters/pull/14165)), Zigbee2MQTT skipped sRGB gamma for gradients ([Koenkk/zigbee2mqtt#33969](https://github.com/Koenkk/zigbee2mqtt/issues/33969)), so plain colors came out pastel. **Automatic** (the default) reads the converters version from the bridge's retained `bridge/info` at startup and corrects colors only on older releases, or when the version can't be read. **Always** and **Never** override it.
 
 ## How a preset is sent
 
