@@ -35,8 +35,7 @@ USER_SCHEMA = vol.Schema(
 
 
 class HueGradientPresetsConfigFlow(ConfigFlow, domain=DOMAIN):
-    # 2: stores the device; 0.1.0's entries (light entity + topic) are version 1.
-    VERSION = 2
+    VERSION = 1
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}

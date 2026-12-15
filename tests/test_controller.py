@@ -52,7 +52,6 @@ async def setup(hass: HomeAssistant, mqtt_mock, light_state="off", linearize=Tru
     hass.states.async_set(LIGHT, light_state)
     entry = MockConfigEntry(
         domain=DOMAIN,
-        version=2,
         data={CONF_DEVICE: device_id},
         options={CONF_LINEARIZE: linearize},
         unique_id=IEEE,
@@ -219,16 +218,7 @@ async def test_entities_join_the_lights_device(hass: HomeAssistant, mqtt_mock) -
 
 
 async def test_removed_device_fails_setup(hass: HomeAssistant, mqtt_mock) -> None:
-    entry = MockConfigEntry(domain=DOMAIN, version=2, data={CONF_DEVICE: "gone"}, unique_id=IEEE)
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_DEVICE: "gone"}, unique_id=IEEE)
     entry.add_to_hass(hass)
     assert not await hass.config_entries.async_setup(entry.entry_id)
     assert entry.state is ConfigEntryState.SETUP_ERROR
-
-
-async def test_entries_from_0_1_0_must_be_re_added(hass: HomeAssistant, mqtt_mock) -> None:
-    entry = MockConfigEntry(
-        domain=DOMAIN, version=1, data={"light": LIGHT, "topic": "zigbee2mqtt/Tree"}
-    )
-    entry.add_to_hass(hass)
-    assert not await hass.config_entries.async_setup(entry.entry_id)
-    assert entry.state is ConfigEntryState.MIGRATION_ERROR

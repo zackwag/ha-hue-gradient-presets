@@ -36,7 +36,6 @@ async def test_gradient_light_is_added_by_ieee(hass: HomeAssistant) -> None:
     assert result["data"] == {CONF_DEVICE: device_id}
     assert result["options"] == {CONF_LINEARIZE: False}
     assert result["result"].unique_id == IEEE
-    assert result["result"].version == 2
 
 
 @pytest.mark.parametrize(
@@ -63,9 +62,7 @@ async def test_same_light_only_once(hass: HomeAssistant) -> None:
 
 
 async def test_options_turn_off_linearize(hass: HomeAssistant) -> None:
-    entry = MockConfigEntry(
-        domain=DOMAIN, version=2, data={CONF_DEVICE: "x"}, options={CONF_LINEARIZE: True}
-    )
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_DEVICE: "x"}, options={CONF_LINEARIZE: True})
     entry.add_to_hass(hass)
     flow = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(

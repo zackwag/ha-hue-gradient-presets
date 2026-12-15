@@ -1,7 +1,5 @@
 """Animated gradient presets for Philips Hue gradient lights on Zigbee2MQTT."""
 
-import logging
-
 import voluptuous as vol
 from homeassistant.components import mqtt
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
@@ -17,8 +15,6 @@ from homeassistant.helpers.typing import ConfigType
 from . import const, z2m
 from .controller import GradientController
 from .presets import ANIMATIONS, PRESETS
-
-_LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = [Platform.SELECT, Platform.SWITCH]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(const.DOMAIN)
@@ -62,11 +58,3 @@ async def async_setup_entry(hass: HomeAssistant, entry: HueGradientConfigEntry) 
 
 async def async_unload_entry(hass: HomeAssistant, entry: HueGradientConfigEntry) -> bool:
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-
-
-async def async_migrate_entry(hass: HomeAssistant, entry: HueGradientConfigEntry) -> bool:
-    if entry.version == 1:
-        # shortcut: 0.1.0 stored a light entity and topic; no migration, re-add instead.
-        _LOGGER.error("%s was set up by 0.1.0; delete it and add the device again", entry.title)
-        return False
-    return True
