@@ -9,6 +9,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.hue_gradient_presets.const import CONF_DEVICE, CONF_LINEARIZE, DOMAIN
+from custom_components.hue_gradient_presets.presets import DEFAULT_PRESETS
 
 from .common import IEEE, add_z2m_device
 
@@ -36,6 +37,8 @@ async def test_gradient_light_is_added_by_ieee(hass: HomeAssistant) -> None:
     assert result["data"] == {CONF_DEVICE: device_id}
     assert result["options"] == {CONF_LINEARIZE: False}
     assert result["result"].unique_id == IEEE
+    presets = [s.title for s in result["result"].subentries.values()]
+    assert presets == list(DEFAULT_PRESETS)
 
 
 @pytest.mark.parametrize(

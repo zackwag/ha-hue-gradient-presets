@@ -7,16 +7,7 @@ apply_preset:
     preset:
       required: true
       selector:
-        select:
-          options:
-            - "Classic Glow"
-            - "Candy Cane"
-            - "Old-Fashioned Multicolor"
-            - "Warm Gold Elegance"
-            - "Winter Frost"
-            - "Grinch Mode"
-            - "Evergreen & Gold"
-            - "Silent Night"
+        text:
     brightness:
       selector:
         number:

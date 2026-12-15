@@ -14,7 +14,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from . import const, z2m
 from .controller import GradientController
-from .presets import ANIMATIONS, PRESETS
+from .presets import ANIMATIONS
 
 PLATFORMS = [Platform.SELECT, Platform.SWITCH]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(const.DOMAIN)
@@ -29,7 +29,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         const.SERVICE_APPLY_PRESET,
         entity_domain=SELECT_DOMAIN,
         schema={
-            vol.Required(const.ATTR_PRESET): vol.In(list(PRESETS)),
+            vol.Required(const.ATTR_PRESET): cv.string,
             vol.Optional(const.ATTR_BRIGHTNESS): vol.All(vol.Coerce(int), vol.Range(1, 254)),
             vol.Optional(const.ATTR_ANIMATION): vol.In(ANIMATIONS),
         },
@@ -52,9 +52,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: HueGradientConfigEntry) 
     controller = GradientController(hass, entry, device, light, topic)
     entry.runtime_data = controller
     entry.async_on_unload(controller.async_start())
+    entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: HueGradientConfigEntry) -> bool:
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def _async_entry_updated(hass: HomeAssistant, entry: HueGradientConfigEntry) -> None:
+    # Preset subentries and the options both land here; no reload needed.
+    await entry.runtime_data.async_entry_updated()

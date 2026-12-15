@@ -55,6 +55,13 @@
         "breathe": "Breathe",
         "none": "None"
       }
+    },
+    "style": {
+      "options": {
+        "linear": "Linear",
+        "scattered": "Scattered",
+        "mirrored": "Mirrored"
+      }
     }
   },
   "services": {
@@ -64,7 +71,7 @@
       "fields": {
         "preset": {
           "name": "Preset",
-          "description": "The preset to apply."
+          "description": "The name of one of the light's presets."
         },
         "brightness": {
           "name": "Brightness",
@@ -75,6 +82,63 @@
           "description": "How the preset moves. Defaults to the preset's own."
         }
       }
+    }
+  },
+  "config_subentries": {
+    "preset": {
+      "entry_type": "Preset",
+      "initiate_flow": {
+        "user": "Add preset",
+        "reconfigure": "Edit preset"
+      },
+      "step": {
+        "user": {
+          "title": "Preset",
+          "data": {
+            "name": "Name",
+            "colors": "Colours",
+            "style": "Style",
+            "animation": "Animation",
+            "brightness": "Brightness"
+          },
+          "data_description": {
+            "name": "Shown in the light's Preset list. It can't be Off or another preset's name.",
+            "colors": "1 to 9 colours, painted along the light in this order.",
+            "style": "Linear runs the colours end to end, scattered mixes them along the string, mirrored runs them out from the middle.",
+            "animation": "Slide shifts the colours along, twinkle flashes one to white and back, breathe pulses the brightness.",
+            "brightness": "From 1 to 254. Breathe pulses between this and half of it."
+          }
+        },
+        "reconfigure": {
+          "title": "Preset",
+          "data": {
+            "name": "Name",
+            "colors": "Colours",
+            "style": "Style",
+            "animation": "Animation",
+            "brightness": "Brightness"
+          },
+          "data_description": {
+            "name": "Shown in the light's Preset list. It can't be Off or another preset's name.",
+            "colors": "1 to 9 colours, painted along the light in this order.",
+            "style": "Linear runs the colours end to end, scattered mixes them along the string, mirrored runs them out from the middle.",
+            "animation": "Slide shifts the colours along, twinkle flashes one to white and back, breathe pulses the brightness.",
+            "brightness": "From 1 to 254. Breathe pulses between this and half of it."
+          }
+        }
+      },
+      "error": {
+        "name_taken": "Pick a name that isn't Off or another preset's.",
+        "invalid_colors": "Pick between 1 and 9 colours."
+      },
+      "abort": {
+        "reconfigure_successful": "Preset saved."
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_preset": {
+      "message": "This light has no preset called {preset}."
     }
   }
 }

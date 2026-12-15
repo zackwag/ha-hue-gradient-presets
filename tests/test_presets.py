@@ -4,12 +4,13 @@ import pytest
 
 from custom_components.hue_gradient_presets.presets import (
     BREATHE,
+    DEFAULT_PRESETS,
     NONE,
-    PRESETS,
     SLIDE,
     TWINKLE,
     animation_frame,
     linearize,
+    normalize_colors,
 )
 
 # What the tree showed correctly by eye before this integration: the same
@@ -26,9 +27,9 @@ VERIFIED_ON_DEVICE = {
 }
 
 
-@pytest.mark.parametrize("name", list(PRESETS))
+@pytest.mark.parametrize("name", list(DEFAULT_PRESETS))
 def test_linearize_matches_colours_verified_on_device(name: str) -> None:
-    assert [linearize(c) for c in PRESETS[name].colors] == VERIFIED_ON_DEVICE[name]
+    assert [linearize(c) for c in DEFAULT_PRESETS[name].colors] == VERIFIED_ON_DEVICE[name]
 
 
 def test_linearize_black() -> None:
@@ -62,3 +63,10 @@ def test_breathe_alternates_half_and_full_and_never_reaches_zero() -> None:
 
 def test_none_has_no_frames() -> None:
     assert animation_frame(NONE, ["#A"], "linear", 254, 1) is None
+
+
+def test_normalize_colors() -> None:
+    assert normalize_colors(["#ff0000", " #00ff00 "]) == ["#FF0000", "#00FF00"]
+    assert normalize_colors([]) is None
+    assert normalize_colors(["#FF0000"] * 10) is None
+    assert normalize_colors(["red"]) is None
