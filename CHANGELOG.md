@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.3.1...v0.3.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* use American spelling and a singular color field label ([#14](https://github.com/zackwag/ha-hue-gradient-presets/issues/14)) ([25388bc](https://github.com/zackwag/ha-hue-gradient-presets/commit/25388bcfc194f9bea45feaaca59790a81307a5c2))
+
 ## [0.3.1](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.3.0...v0.3.1) (2026-12-15)
 
 
