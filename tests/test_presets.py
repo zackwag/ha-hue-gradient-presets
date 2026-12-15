@@ -1,0 +1,64 @@
+"""Colour and animation maths."""
+
+import pytest
+
+from custom_components.hue_gradient_presets.presets import (
+    BREATHE,
+    NONE,
+    PRESETS,
+    SLIDE,
+    TWINKLE,
+    animation_frame,
+    linearize,
+)
+
+# What the tree showed correctly by eye before this integration: the same
+# presets, linearized by hand in the original automation.
+VERIFIED_ON_DEVICE = {
+    "Classic Glow": ["#FF020C", "#00FF34", "#FFE7BE"],
+    "Candy Cane": ["#FF0000", "#FFFFFF", "#FF0000", "#FFFFFF"],
+    "Old-Fashioned Multicolor": ["#FF0D0C", "#FF7300", "#0450FF", "#29FF2E", "#FF4500"],
+    "Warm Gold Elegance": ["#FF7310", "#FFA436", "#FFE0A1"],
+    "Winter Frost": ["#C7E7FF", "#4B9FFF", "#FFFFFF", "#1596FF"],
+    "Grinch Mode": ["#2EFF00", "#19FF21", "#FF0000"],
+    "Evergreen & Gold": ["#06FF20", "#FFAD00", "#06FF20"],
+    "Silent Night": ["#0D15FF", "#1A2AFF", "#FFFFFF"],
+}
+
+
+@pytest.mark.parametrize("name", list(PRESETS))
+def test_linearize_matches_colours_verified_on_device(name: str) -> None:
+    assert [linearize(c) for c in PRESETS[name].colors] == VERIFIED_ON_DEVICE[name]
+
+
+def test_linearize_black() -> None:
+    assert linearize("#000000") == "#000000"
+
+
+def test_slide_rotates_one_position_per_step() -> None:
+    colors = ["#A", "#B", "#C"]
+    assert animation_frame(SLIDE, colors, "linear", 254, 1)["gradient"] == ["#B", "#C", "#A"]
+    assert animation_frame(SLIDE, colors, "linear", 254, 3)["gradient"] == colors
+
+
+def test_twinkle_flashes_one_colour_white_then_restores() -> None:
+    colors = ["#A", "#B", "#C"]
+    odd = animation_frame(TWINKLE, colors, "scattered", 254, 1, pick=lambda n: 2)
+    even = animation_frame(TWINKLE, colors, "scattered", 254, 2)
+    assert odd == {
+        "gradient": ["#A", "#B", "#FFFFFF"],
+        "gradient_style": "scattered",
+        "transition": 1.5,
+    }
+    assert even["gradient"] == colors
+    assert colors == ["#A", "#B", "#C"]
+
+
+def test_breathe_alternates_half_and_full_and_never_reaches_zero() -> None:
+    assert animation_frame(BREATHE, [], "scattered", 60, 1) == {"brightness": 30, "transition": 3.5}
+    assert animation_frame(BREATHE, [], "scattered", 60, 2)["brightness"] == 60
+    assert animation_frame(BREATHE, [], "scattered", 1, 1)["brightness"] == 1
+
+
+def test_none_has_no_frames() -> None:
+    assert animation_frame(NONE, ["#A"], "linear", 254, 1) is None

@@ -1,0 +1,6 @@
+{
+  "name": "Hue Gradient Presets",
+  "render_readme": true,
+  "hacs": "2.0.0",
+  "homeassistant": "2026.1.0"
+}

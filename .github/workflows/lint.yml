@@ -20,6 +20,20 @@ jobs:
         with:
           scandir: './scripts'
 
+  ruff:
+    name: Ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements-lint.txt
+      - run: ruff format --check .
+      - run: ruff check .
+
   actionlint:
     name: actionlint
     runs-on: ubuntu-latest

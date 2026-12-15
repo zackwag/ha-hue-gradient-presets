@@ -1,0 +1,19 @@
+{
+  "entity": {
+    "select": {
+      "preset": {
+        "default": "mdi:pine-tree"
+      }
+    },
+    "switch": {
+      "animation": {
+        "default": "mdi:animation-play"
+      }
+    }
+  },
+  "services": {
+    "apply_preset": {
+      "service": "mdi:palette"
+    }
+  }
+}
