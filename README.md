@@ -1,123 +1,63 @@
-# repo-template
+# Hue Gradient Presets
 
-Starter template for new zackwag repos. Handles the things a GitHub
-"template repository" can't carry over on its own: branch protection,
-squash-merge-only, and Conventional Commits enforcement.
+A Home Assistant integration that paints Philips Hue gradient lights (Festavia, Play gradient lightstrip, Gradient Signe) with multi-colour presets through Zigbee2MQTT, and keeps them gently moving.
 
-## Usage
+Hue's own effects paint the whole string one colour, and Home Assistant's light entity has no gradient field, so this sends Zigbee2MQTT's `gradient` command directly and animates by re-sending it.
 
-1. Create the new repo from this template:
-   ```
-   gh repo create OWNER/NEW-REPO --template zackwag/repo-template --public
-   ```
-2. Clone it, then run the setup script once from inside it:
-   ```
-   ./scripts/configure-repo.sh
-   ```
-   This applies to the new repo's default branch:
-   - Squash merge only (merge commits and rebase merging disabled), with
-     the PR title always used as the squash commit message
-   - "Conventional Commits" required as a status check (see below)
-   - Branch protection: no force pushes, no deletions, enforced for admins too
-   - No required PR review (matches the account-wide default)
+## What you get
 
-   If the repo has other CI, pass the job name(s) to also require as status
-   checks — for example, the two lint jobs described below:
-   ```
-   ./scripts/configure-repo.sh OWNER/NEW-REPO "ShellCheck" "actionlint"
-   ```
+For each light you add, two entities on the light's own device:
 
-3. Give release-please a personal access token (fine-grained, with
-   read/write access to the repo's contents and pull requests):
-   ```
-   gh secret set RELEASE_PLEASE_TOKEN -R OWNER/NEW-REPO
-   ```
-   The setup script warns if it's missing. See [Releases](#releases) for
-   why `GITHUB_TOKEN` won't do.
+- **Preset** (`select`): pick a preset to apply it, or **Off** to turn the light off. It shows **Off** while the light is off and returns to the last preset when the light comes back on, wherever it was turned on from.
+- **Animation** (`switch`): on by default, and remembers being turned off. While on, the current preset moves:
+  - **Slide** shifts the gradient one position at a time.
+  - **Twinkle** flashes one random colour to white and back.
+  - **Breathe** pulses between full and half brightness.
 
-4. Delete or replace `.github/workflows/test.yml` — it's just a placeholder
-   showing the "Test" job name convention used elsewhere in the account.
+And one action, `hue_gradient_presets.apply_preset`, for automations that want to override a preset's brightness or animation:
 
-## Conventional Commits
-
-`.github/workflows/conventional-commits.yml` enforces
-[Conventional Commits](https://www.conventionalcommits.org) formatting
-(`feat:`, `fix:`, `chore:`, etc.) on whatever actually lands on the default
-branch:
-
-- On a PR, it lints the **PR title** — since squash merges use the PR title
-  as the commit message, that's what ends up in history.
-- On a direct push to `main`/`master` (no PR), it lints the **commit
-  message** instead, so pushing straight to the default branch still works
-  as long as the message follows the format.
-
-Both paths report under the same "Conventional Commits" check name, so
-either one satisfies the required status check set by the setup script.
-
-## Linting
-
-`.github/workflows/lint.yml` lints the template's own content on every push
-and PR to `main`:
-
-- **ShellCheck** on everything under `scripts/`
-- **actionlint** on the workflow files under `.github/workflows/`
-
-Both are separate jobs so either can be required as its own status check
-(see the setup script usage above). Neither is required by default —
-`configure-repo.sh` only requires "Conventional Commits" unless you pass
-additional job names.
-
-## Releases
-
-`.github/workflows/release-please.yml` runs
-[release-please](https://github.com/googleapis/release-please) on every push
-to `main`: it keeps a release PR up to date from Conventional Commits, and on
-merge tags a GitHub Release and updates `CHANGELOG.md`.
-
-- `release-please-config.json` defaults to `release-type: simple` (no
-  package manifest assumed) with `include-component-in-tag: false`, so tags
-  are plain `vX.Y.Z` rather than `<component>-vX.Y.Z`. Change `release-type`
-  (e.g. to `node`) if the repo has a package manifest release-please should
-  bump.
-- `.release-please-manifest.json` starts at `0.0.0` and `initial-version` is
-  `0.1.0`, so a new repo's first release is `v0.1.0` with an empty
-  changelog before it. The template keeps them that way by not releasing
-  itself: the job is skipped when the repo is a template.
-- It runs with the `RELEASE_PLEASE_TOKEN` secret, not `GITHUB_TOKEN`.
-  GitHub doesn't start other workflows for events `GITHUB_TOKEN` creates, so
-  with it a workflow on `release` or a tag push (like a Docker Hub publish)
-  never runs, and the release PR's checks never report, which blocks merging
-  it while "Conventional Commits" is required.
-- For an npm package, add a `publish-npm` job gated on this workflow's
-  `release_created` output (see e.g. homebridge-somneo's workflow for the
-  pattern) to publish on release. `tag_name` is exposed too.
-
-## Dependabot
-
-`.github/dependabot.yml` checks the workflows' actions weekly, so a new
-repo doesn't start out pinned to whatever versions the template had. Add
-an entry for each package ecosystem the repo uses (`gomod`, `pip`, `npm`,
-`docker`, ...).
-
-## Note on private repos
-
-Branch protection is a GitHub Pro feature for private repositories on
-personal accounts (this account is on Free). For a private repo, the script
-will still apply squash-merge-only but skip branch protection with a clear
-message. Public repos aren't affected by this limit.
-
-## Publishing a Docker image
-
-For a repo that ships a container, copy
-[phila-trashday's `release.yml`](https://github.com/zackwag/phila-trashday/blob/main/.github/workflows/release.yml)
-and change `IMAGE_NAME`. On each published release it builds
-`linux/amd64` and `linux/arm64` images and pushes them to Docker Hub tagged
-with the version, `major.minor` and `latest`. It needs the
-`DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets, and it only runs if
-release-please publishes the release with `RELEASE_PLEASE_TOKEN` (see
-[Releases](#releases)). If a run fails, or a release went out without
-triggering it, rebuild that release by hand:
-
-```sh
-gh workflow run release.yml -f tag=v0.1.0
+```yaml
+action: hue_gradient_presets.apply_preset
+target:
+  entity_id: select.christmas_tree_preset
+data:
+  preset: Silent Night
+  brightness: 40
+  animation: none
 ```
+
+## Presets
+
+| Preset | Style | Animation |
+| --- | --- | --- |
+| Classic Glow | scattered | twinkle |
+| Candy Cane | linear | slide |
+| Old-Fashioned Multicolor | scattered | twinkle |
+| Warm Gold Elegance | scattered | breathe |
+| Winter Frost | scattered | twinkle |
+| Grinch Mode | mirrored | slide |
+| Evergreen & Gold | scattered | slide |
+| Silent Night | scattered | breathe (brightness 60) |
+
+## Installation
+
+1. In HACS, add `https://github.com/zackwag/ha-hue-gradient-presets` as a custom repository of type **Integration**, then install **Hue Gradient Presets**.
+1. Restart Home Assistant.
+1. Go to **Settings > Devices & services > Add integration > Hue Gradient Presets** and pick the light.
+
+The light has to come from Zigbee2MQTT, and Home Assistant's MQTT integration has to be set up. ZHA and the Hue integration don't expose gradients.
+
+## Configuration
+
+- **Zigbee2MQTT topic**: leave it empty to use `zigbee2mqtt/<device name>`. Set it if you changed Zigbee2MQTT's base topic or renamed the device in Home Assistant.
+- **Correct gradient colours**: Zigbee2MQTT skips sRGB gamma correction for gradients ([Koenkk/zigbee2mqtt#33969](https://github.com/Koenkk/zigbee2mqtt/issues/33969)), so plain colours come out pastel. With this on, the integration corrects them before sending. Turn it off from the integration's options once your Zigbee2MQTT release includes [Koenkk/zigbee-herdsman-converters#14165](https://github.com/Koenkk/zigbee-herdsman-converters/pull/14165), or colours will look oversaturated.
+
+## How a preset is sent
+
+The light needs a specific order, worked out on a real Festavia:
+
+1. Stop any Hue effect, which would otherwise hide the gradient.
+1. Send the gradient. This resets brightness to full.
+1. About a second later, send the preset's brightness.
+
+Animation steps go out every 4 seconds with a transition, so changes fade rather than jump.

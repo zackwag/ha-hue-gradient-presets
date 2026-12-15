@@ -1,0 +1,22 @@
+"""Constants for Hue Gradient Presets."""
+
+from datetime import timedelta
+
+DOMAIN = "hue_gradient_presets"
+
+CONF_LIGHT = "light"
+CONF_TOPIC = "topic"
+CONF_LINEARIZE = "linearize"
+
+OFF_OPTION = "Off"
+ATTR_LAST_PRESET = "last_preset"
+
+SERVICE_APPLY_PRESET = "apply_preset"
+ATTR_PRESET = "preset"
+ATTR_BRIGHTNESS = "brightness"
+ATTR_ANIMATION = "animation"
+
+# The gradient command resets brightness to full, so brightness goes in a
+# second publish once the gradient has landed.
+BRIGHTNESS_DELAY = 1.0
+ANIMATION_INTERVAL = timedelta(seconds=4)

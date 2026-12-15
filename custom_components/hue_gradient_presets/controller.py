@@ -1,0 +1,162 @@
+"""Applies presets to one gradient light over Zigbee2MQTT and runs its animation."""
+
+import asyncio
+import json
+from collections.abc import Callable
+from dataclasses import replace
+from datetime import datetime
+
+from homeassistant.components import mqtt
+from homeassistant.components.light import DOMAIN as LIGHT_DOMAIN
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_OFF, STATE_ON
+from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
+
+from . import const
+from .presets import NONE, PRESETS, Preset, animation_frame, linearize
+
+
+class GradientController:
+    """State shared by a light's preset select and animation switch."""
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        self.hass = hass
+        self.light_entity_id: str = entry.data[const.CONF_LIGHT]
+        self._topic = f"{entry.data[const.CONF_TOPIC]}/set"
+        self._linearize: bool = entry.options.get(const.CONF_LINEARIZE, True)
+        self.preset: str | None = None
+        self.animate = True
+        self._active: Preset | None = None
+        self._step = 0
+        self._cancel_animation: CALLBACK_TYPE | None = None
+        self._listeners: list[Callable[[], None]] = []
+
+    @property
+    def light_on(self) -> bool:
+        state = self.hass.states.get(self.light_entity_id)
+        return state is not None and state.state == STATE_ON
+
+    @callback
+    def async_start(self) -> CALLBACK_TYPE:
+        """Follow the light's state; returns the unsubscribe."""
+        unsub = async_track_state_change_event(
+            self.hass, self.light_entity_id, self._async_light_changed
+        )
+
+        @callback
+        def stop() -> None:
+            unsub()
+            self._stop_animation()
+
+        return stop
+
+    @callback
+    def async_add_listener(self, update: Callable[[], None]) -> CALLBACK_TYPE:
+        self._listeners.append(update)
+        return lambda: self._listeners.remove(update)
+
+    async def async_apply(
+        self, name: str, brightness: int | None = None, animation: str | None = None
+    ) -> None:
+        preset = PRESETS[name]
+        if brightness is not None:
+            preset = replace(preset, brightness=brightness)
+        if animation is not None:
+            preset = replace(preset, animation=animation)
+        self.preset = name
+        self._active = preset
+        self._stop_animation()
+        self._notify()
+
+        # A running Hue effect paints the string one colour and hides the gradient.
+        await self._publish({"state": "ON", "effect": "stop_hue_effect"})
+        await self._publish(
+            {
+                "state": "ON",
+                "brightness": 254,
+                "gradient": self._colors(preset),
+                "gradient_style": preset.style,
+            }
+        )
+        await asyncio.sleep(const.BRIGHTNESS_DELAY)
+        await self._publish({"brightness": preset.brightness})
+        self._start_animation()
+
+    async def async_turn_off(self) -> None:
+        self._stop_animation()
+        await self.hass.services.async_call(
+            LIGHT_DOMAIN, SERVICE_TURN_OFF, {ATTR_ENTITY_ID: self.light_entity_id}, blocking=True
+        )
+
+    @callback
+    def async_set_animation(self, on: bool) -> None:
+        self.animate = on
+        if on:
+            self._start_animation()
+        else:
+            self._stop_animation()
+        self._notify()
+
+    @callback
+    def async_restore(self, preset: str | None) -> None:
+        """Resume a preset restored at startup, without re-sending it to the light."""
+        if preset in PRESETS:
+            self.preset = preset
+            self._start_animation()
+            self._notify()
+
+    @callback
+    def _async_light_changed(self, event: Event[EventStateChangedData]) -> None:
+        # Turned on from anywhere: the light resumes its last gradient, so only
+        # the animation needs restarting. Off or unavailable: stop sending.
+        if self.light_on:
+            if self._cancel_animation is None:
+                self._start_animation()
+        else:
+            self._stop_animation()
+        self._notify()
+
+    def _colors(self, preset: Preset) -> list[str]:
+        if self._linearize:
+            return [linearize(c) for c in preset.colors]
+        return list(preset.colors)
+
+    @callback
+    def _start_animation(self) -> None:
+        self._stop_animation()
+        if self._active is None and self.preset is not None:
+            self._active = PRESETS[self.preset]
+        if not self.animate or not self.light_on or self._active is None:
+            return
+        if self._active.animation == NONE:
+            return
+        self._step = 0
+        self._cancel_animation = async_track_time_interval(
+            self.hass, self._async_animate, const.ANIMATION_INTERVAL, cancel_on_shutdown=True
+        )
+
+    @callback
+    def _stop_animation(self) -> None:
+        if self._cancel_animation is not None:
+            self._cancel_animation()
+            self._cancel_animation = None
+
+    async def _async_animate(self, _now: datetime) -> None:
+        preset = self._active
+        if preset is None:
+            return
+        self._step += 1
+        frame = animation_frame(
+            preset.animation, self._colors(preset), preset.style, preset.brightness, self._step
+        )
+        if frame is not None:
+            await self._publish(frame)
+
+    async def _publish(self, payload: dict) -> None:
+        await mqtt.async_publish(self.hass, self._topic, json.dumps(payload))
+
+    @callback
+    def _notify(self) -> None:
+        for update in self._listeners:
+            update()
