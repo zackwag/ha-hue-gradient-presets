@@ -1,4 +1,4 @@
-"""Preset data, the built-in defaults, and the colour and animation maths, free of Home Assistant."""
+"""Preset data, the built-in defaults, and the color and animation math, free of Home Assistant."""
 
 import random
 import re
@@ -13,7 +13,7 @@ NONE = "none"
 ANIMATIONS = [SLIDE, TWINKLE, BREATHE, NONE]
 STYLES = ["linear", "scattered", "mirrored"]
 
-# Zigbee2MQTT rejects gradients of more than 9 colours.
+# Zigbee2MQTT rejects gradients of more than 9 colors.
 MAX_COLORS = 9
 _HEX = re.compile(r"#[0-9A-F]{6}")
 
@@ -52,7 +52,7 @@ DEFAULT_PRESETS: dict[str, Preset] = {
     "Northern Lights": Preset(("#00E676", "#1DE9B6", "#2979FF", "#D500F9"), "mirrored", SLIDE),
     "Ocean": Preset(("#0D47A1", "#0288D1", "#26C6DA", "#E0F7FA"), "linear", SLIDE),
     "New Year's Eve": Preset(("#FFD700", WHITE, "#FFB300"), "scattered", TWINKLE),
-    # Solid colours last: the select can't group options, so they stay together at the end.
+    # Solid colors last: the select can't group options, so they stay together at the end.
     "Warm White": Preset(("#FFE7C2",), "linear", NONE),
     "Cool White": Preset((WHITE,), "linear", NONE),
     "Red": Preset(("#D50000",), "linear", NONE),
@@ -77,7 +77,7 @@ def preset_to_data(preset: Preset) -> dict[str, Any]:
 
 
 def normalize_colors(colors: list[str]) -> list[str] | None:
-    """Upper-case hex colours, or None unless there are 1 to MAX_COLORS valid ones."""
+    """Upper-case hex colors, or None unless there are 1 to MAX_COLORS valid ones."""
     normalized = [c.strip().upper() for c in colors]
     if not 1 <= len(normalized) <= MAX_COLORS:
         return None
@@ -93,7 +93,7 @@ def _srgb_to_linear(channel: float) -> float:
 
 
 def linearize(color: str) -> str:
-    """Remove sRGB gamma from a hex colour, keeping its brightest channel at 255.
+    """Remove sRGB gamma from a hex color, keeping its brightest channel at 255.
 
     Zigbee2MQTT turns gradient hex into xy without gamma correction
     (Koenkk/zigbee2mqtt#33969), so plain sRGB comes out pastel. Only the
@@ -119,7 +119,7 @@ def animation_frame(
         level = brightness if step % 2 == 0 else max(1, brightness // 2)
         return {"brightness": level, "transition": 3.5}
     if animation == TWINKLE:
-        # Colour order is invisible in the scattered style, so flash one bulb colour to white.
+        # Color order is invisible in the scattered style, so flash one bulb color to white.
         frame = list(colors)
         if step % 2:
             frame[pick(len(frame))] = WHITE
