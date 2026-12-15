@@ -4,7 +4,6 @@ from typing import Any
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device import async_entity_id_to_device
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
@@ -32,9 +31,7 @@ class PresetSelect(RestoreEntity, SelectEntity):
         self._controller: GradientController = entry.runtime_data
         self._attr_unique_id = f"{entry.entry_id}_preset"
         self._attr_options = [*PRESETS, OFF_OPTION]
-        self.device_entry = async_entity_id_to_device(
-            entry.runtime_data.hass, entry.runtime_data.light_entity_id
-        )
+        self.device_entry = entry.runtime_data.device
 
     @property
     def current_option(self) -> str | None:

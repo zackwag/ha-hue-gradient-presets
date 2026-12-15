@@ -47,14 +47,18 @@ The presets are built in for now. Editing them, or adding your own, from the UI 
 
 1. In HACS, add `https://github.com/zackwag/ha-hue-gradient-presets` as a custom repository of type **Integration**, then install **Hue Gradient Presets**.
 1. Restart Home Assistant.
-1. Go to **Settings > Devices & services > Add integration > Hue Gradient Presets** and pick the light.
+1. Go to **Settings > Devices & services > Add integration > Hue Gradient Presets** and pick the light's device. Only Zigbee2MQTT lights that take gradients can be added.
 
 The light has to come from Zigbee2MQTT, and Home Assistant's MQTT integration has to be set up. ZHA and the Hue integration don't expose gradients.
 
 ## Configuration
 
-- **Zigbee2MQTT topic**: leave it empty to use `zigbee2mqtt/` plus the name Zigbee2MQTT gave the device. Renaming the device in Home Assistant doesn't change this. Set it only if you changed Zigbee2MQTT's base topic.
+- **Topic**: there's nothing to set. Each time it starts, the integration finds the device by its IEEE address in Zigbee2MQTT's retained `<base topic>/bridge/devices` list, so a custom base topic, a second Zigbee2MQTT instance and renaming the device in Zigbee2MQTT all work. After a rename, reload the integration or restart Home Assistant. If no bridge answers within 5 seconds, for example because the base topic contains a `/`, it falls back to `zigbee2mqtt/<device name>`.
 - **Correct gradient colours**: Zigbee2MQTT skips sRGB gamma correction for gradients ([Koenkk/zigbee2mqtt#33969](https://github.com/Koenkk/zigbee2mqtt/issues/33969)), so plain colours come out pastel. With this on, the integration corrects them before sending. Turn it off from the integration's options once your Zigbee2MQTT release includes [Koenkk/zigbee-herdsman-converters#14165](https://github.com/Koenkk/zigbee-herdsman-converters/pull/14165), or colours will look oversaturated.
+
+## Upgrading from 0.1.0
+
+0.1.0 stored the light entity and its topic. Its entries show a migration error after upgrading: delete the entry and add the device again.
 
 ## How a preset is sent
 

@@ -11,6 +11,7 @@ from homeassistant.components.light import DOMAIN as LIGHT_DOMAIN
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_OFF, STATE_ON
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 
 from . import const
@@ -20,10 +21,18 @@ from .presets import NONE, PRESETS, Preset, animation_frame, linearize
 class GradientController:
     """State shared by a light's preset select and animation switch."""
 
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        device: dr.DeviceEntry,
+        light_entity_id: str,
+        topic: str,
+    ) -> None:
         self.hass = hass
-        self.light_entity_id: str = entry.data[const.CONF_LIGHT]
-        self._topic = f"{entry.data[const.CONF_TOPIC]}/set"
+        self.device = device
+        self.light_entity_id = light_entity_id
+        self._topic = f"{topic}/set"
         self._linearize: bool = entry.options.get(const.CONF_LINEARIZE, True)
         self.preset: str | None = None
         self.animate = True
