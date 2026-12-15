@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.4.0...v0.5.0) (2026-12-15)
+
+
+### Features
+
+* correct gradient colors only when Zigbee2MQTT doesn't ([#19](https://github.com/zackwag/ha-hue-gradient-presets/issues/19)) ([255d13e](https://github.com/zackwag/ha-hue-gradient-presets/commit/255d13e3088e54176a063f297d9b889a855d247b))
+
 ## [0.4.0](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.3.2...v0.4.0) (2026-12-15)
 
 
