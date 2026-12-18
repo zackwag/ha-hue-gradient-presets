@@ -118,6 +118,11 @@ def test_presets_saved_without_speed_use_the_default() -> None:
     assert preset_from_data(preset_to_data(Preset(("#A",), "linear", SLIDE, 10, 8))).speed == 8
 
 
+def test_effect_speed_spans_the_whole_range() -> None:
+    speeds = [Preset(("#A",), "linear", "glisten", speed=level).effect_speed for level in (1, 10)]
+    assert speeds == [0, 1]
+
+
 def test_none_has_no_frames() -> None:
     assert animation_frame(NONE, ["#A"], "linear", 254, 1) is None
 

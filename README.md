@@ -2,7 +2,7 @@
 
 A Home Assistant integration that paints Philips Hue gradient lights (Festavia, Play gradient lightstrip, Gradient Signe) with multi-color presets through Zigbee2MQTT, and keeps them gently moving.
 
-Hue's own effects paint the whole string one color, and Home Assistant's light entity has no gradient field, so this sends Zigbee2MQTT's `gradient` command directly and animates by re-sending it.
+Home Assistant's light entity has no gradient field, so this sends Zigbee2MQTT's `gradient` command directly and animates by re-sending it. Single-color presets can also play Hue's own effects, such as Glisten and Candle.
 
 It was worked out on a Festavia. The other gradient lights take the same Zigbee2MQTT command but haven't been tried.
 
@@ -15,6 +15,7 @@ For each light you add, three entities on the light's own device:
   - **Slide** moves the colors along the light, half a color at a time. Scattered presets swap whole colors instead.
   - **Twinkle** flashes one random color to white and back.
   - **Breathe** pulses between full and half brightness.
+  - **Candle, Fireplace, Prism, Sparkle, Opal, Glisten, Underwater, Cosmos, Sunbeam** and **Enchant** are Hue's own effects, played by the light itself.
 - **Restore stock presets** (`button`, under Configuration): adds back any stock preset whose name isn't in use.
 
 And one action, `hue_gradient_presets.apply_preset`, for automations that want to override a preset's brightness, animation or animation speed:
@@ -69,7 +70,9 @@ A preset has 1 to 9 colors, painted along the light in order:
 - **Scattered** mixes them along the string.
 - **Mirrored** runs them out from the middle.
 
-**Animation speed** is a slider from 1 🐢 to 10 🐇. Level 1 steps about every 12 seconds, 5 (the default, used by every stock preset) every 4 seconds, and 10 every second, with each notch the same jump in feel. Each step's fade takes a fixed share of the time between steps, so faster presets fade faster rather than jumping. The top levels send a lot of Zigbee traffic, so try 7 or 8 before going higher.
+**Hue effects** only work on presets with one color, because the light drops a gradient when an effect starts. They need no messages once started, and the light resumes them by itself when it's turned back on. Turning the **Animation** switch off shows the preset's plain color. Not every light supports every effect.
+
+**Animation speed** is a slider from 1 🐢 to 10 🐇. Level 1 steps about every 12 seconds, 5 (the default, used by every stock preset) every 4 seconds, and 10 every second, with each notch the same jump in feel. Each step's fade takes a fixed share of the time between steps, so faster presets fade faster rather than jumping. The top levels send a lot of Zigbee traffic, so try 7 or 8 before going higher. On a Hue effect, the slider sets the effect's own speed instead, from slowest to fastest.
 
 Changes show up straight away. Editing the preset that's on the light repaints it, renaming it keeps it selected, and deleting it stops its animation.
 
@@ -95,5 +98,7 @@ The light needs a specific order, worked out on a real Festavia:
 1. About a second later, send the preset's brightness.
 
 Slide on a linear or mirrored preset needs an offset that Zigbee2MQTT's `gradient` command doesn't pass on, so those steps go out as a raw Hue command through Zigbee2MQTT's `command`.
+
+A Hue effect goes out as one raw command with its color, brightness and speed. Zigbee2MQTT sends an effect and its color as two commands, and the second ends the effect.
 
 Animation steps go out at the preset's animation speed (every 4 seconds at the default level) with a transition, so changes fade rather than jump.

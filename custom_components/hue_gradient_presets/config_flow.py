@@ -46,6 +46,7 @@ from .const import (
     OFF_OPTION,
     SUBENTRY_PRESET,
 )
+from .philips import EFFECTS
 from .presets import (
     ANIMATIONS,
     DEFAULT_PRESETS,
@@ -207,6 +208,8 @@ class PresetSubentryFlow(ConfigSubentryFlow):
                 errors[CONF_NAME] = "name_taken"
             elif colors is None:
                 errors[CONF_COLORS] = "invalid_colors"
+            elif user_input[CONF_ANIMATION] in EFFECTS and len(colors) > 1:
+                errors[CONF_ANIMATION] = "effect_needs_one_color"
             else:
                 data = {
                     CONF_COLORS: colors,

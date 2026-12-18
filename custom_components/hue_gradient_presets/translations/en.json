@@ -58,6 +58,16 @@
         "slide": "Slide",
         "twinkle": "Twinkle",
         "breathe": "Breathe",
+        "candle": "Candle (Hue effect)",
+        "fireplace": "Fireplace (Hue effect)",
+        "prism": "Prism (Hue effect)",
+        "sparkle": "Sparkle (Hue effect)",
+        "opal": "Opal (Hue effect)",
+        "glisten": "Glisten (Hue effect)",
+        "underwater": "Underwater (Hue effect)",
+        "cosmos": "Cosmos (Hue effect)",
+        "sunbeam": "Sunbeam (Hue effect)",
+        "enchant": "Enchant (Hue effect)",
         "none": "None"
       }
     },
@@ -122,9 +132,9 @@
             "name": "Shown in the light's Preset list. It can't be Off or another preset's name.",
             "colors": "1 to 9 colors, painted along the light in this order.",
             "style": "Linear runs the colors end to end, scattered mixes them along the string, mirrored runs them out from the middle.",
-            "animation": "Slide shifts the colors along, twinkle flashes one to white and back, breathe pulses the brightness.",
+            "animation": "Slide shifts the colors along, twinkle flashes one to white and back, breathe pulses the brightness. Hue effects are played by the light itself and need a preset with one color.",
             "brightness": "From 1 to 254. Breathe pulses between this and half of it.",
-            "speed": "From 1 (turtle, a step every 12 seconds) to 10 (hare, a step every second). 5 steps every 4 seconds."
+            "speed": "From 1 (turtle, a step every 12 seconds) to 10 (hare, a step every second). 5 steps every 4 seconds. For Hue effects, it sets the effect's own speed."
           }
         },
         "reconfigure": {
@@ -141,15 +151,16 @@
             "name": "Shown in the light's Preset list. It can't be Off or another preset's name.",
             "colors": "1 to 9 colors, painted along the light in this order.",
             "style": "Linear runs the colors end to end, scattered mixes them along the string, mirrored runs them out from the middle.",
-            "animation": "Slide shifts the colors along, twinkle flashes one to white and back, breathe pulses the brightness.",
+            "animation": "Slide shifts the colors along, twinkle flashes one to white and back, breathe pulses the brightness. Hue effects are played by the light itself and need a preset with one color.",
             "brightness": "From 1 to 254. Breathe pulses between this and half of it.",
-            "speed": "From 1 (turtle, a step every 12 seconds) to 10 (hare, a step every second). 5 steps every 4 seconds."
+            "speed": "From 1 (turtle, a step every 12 seconds) to 10 (hare, a step every second). 5 steps every 4 seconds. For Hue effects, it sets the effect's own speed."
           }
         }
       },
       "error": {
         "name_taken": "Pick a name that isn't Off or another preset's.",
-        "invalid_colors": "Pick between 1 and 9 colors."
+        "invalid_colors": "Pick between 1 and 9 colors.",
+        "effect_needs_one_color": "Hue effects only play in one color. Remove the other colors or pick slide, twinkle, breathe or none."
       },
       "abort": {
         "reconfigure_successful": "Preset saved."
@@ -159,6 +170,9 @@
   "exceptions": {
     "unknown_preset": {
       "message": "This light has no preset called {preset}."
+    },
+    "effect_needs_one_color": {
+      "message": "{preset} has more than one color, and Hue effects only play in one."
     }
   }
 }

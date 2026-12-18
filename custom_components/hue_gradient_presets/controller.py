@@ -15,6 +15,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 
 from . import const
+from .philips import EFFECTS, effect_command
 from .presets import NONE, Preset, animation_frame, linearize, preset_from_data
 
 
@@ -43,6 +44,7 @@ class GradientController:
         self.preset_id: str | None = None
         self.animate = True
         self._active: Preset | None = None
+        self._repaint_when_on = False
         self._step = 0
         self._cancel_animation: CALLBACK_TYPE | None = None
         self._listeners: list[Callable[[], None]] = []
@@ -97,7 +99,22 @@ class GradientController:
         self._active = preset
         self._stop_animation()
         self._notify()
+        await self._async_paint(preset)
+        self._start_animation()
 
+    async def _async_paint(self, preset: Preset) -> None:
+        self._repaint_when_on = False
+        if self.animate and preset.animation in EFFECTS:
+            await self._publish(
+                effect_command(
+                    preset.animation,
+                    self._colors(preset)[0],
+                    preset.brightness,
+                    preset.effect_speed,
+                    self._bridge_corrects,
+                )
+            )
+            return
         # A running Hue effect paints the string one color and hides the gradient.
         await self._publish({"state": "ON", "effect": "stop_hue_effect"})
         await self._publish(
@@ -110,7 +127,6 @@ class GradientController:
         )
         await asyncio.sleep(const.BRIGHTNESS_DELAY)
         await self._publish({"brightness": preset.brightness})
-        self._start_animation()
 
     async def async_turn_off(self) -> None:
         self._stop_animation()
@@ -126,6 +142,16 @@ class GradientController:
         else:
             self._stop_animation()
         self._notify()
+
+    async def async_switch_animation(self, on: bool) -> None:
+        """Set the animation from the switch, starting or ending a Hue effect on the light."""
+        self.async_set_animation(on)
+        if self._active is None or self._active.animation not in EFFECTS:
+            return
+        if self.light_on:
+            await self._async_paint(self._active)
+        else:
+            self._repaint_when_on = True
 
     @callback
     def async_restore(self, name: str | None) -> None:
@@ -143,6 +169,8 @@ class GradientController:
         self._load_presets()
         changed = before != self.presets.get(self.preset_id) or self._linearize != linearize_before
         if self.preset_id is not None and self.preset_id not in self.presets:
+            if self.light_on and self._active and self._active.animation in EFFECTS:
+                await self._publish({"effect": "stop_hue_effect"})
             self.preset_id = None
             self._active = None
             self._stop_animation()
@@ -166,11 +194,13 @@ class GradientController:
 
     @callback
     def _async_light_changed(self, event: Event[EventStateChangedData]) -> None:
-        # Turned on from anywhere: the light resumes its last gradient, so only
-        # the animation needs restarting. Off or unavailable: stop sending.
+        # Turned on from anywhere: the light resumes its last gradient or Hue effect,
+        # so only a stepped animation needs restarting. Off or unavailable: stop sending.
         if self.light_on:
             if self._cancel_animation is None:
                 self._start_animation()
+            if self._repaint_when_on and self._active is not None:
+                self._entry.async_create_task(self.hass, self._async_paint(self._active))
         else:
             self._stop_animation()
         self._notify()
@@ -187,7 +217,7 @@ class GradientController:
             self._active = self.presets[self.preset_id]
         if not self.animate or not self.light_on or self._active is None:
             return
-        if self._active.animation == NONE:
+        if self._active.animation == NONE or self._active.animation in EFFECTS:
             return
         self._step = 0
         self._cancel_animation = async_track_time_interval(

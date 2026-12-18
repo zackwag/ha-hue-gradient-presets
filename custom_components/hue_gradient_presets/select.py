@@ -11,6 +11,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from . import HueGradientConfigEntry
 from .const import ATTR_LAST_PRESET, DOMAIN, OFF_OPTION
 from .controller import GradientController
+from .philips import EFFECTS
 
 
 async def async_setup_entry(
@@ -68,6 +69,12 @@ class PresetSelect(RestoreEntity, SelectEntity):
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="unknown_preset",
+                translation_placeholders={"preset": preset},
+            )
+        if animation in EFFECTS and len(self._controller.presets[preset_id].colors) > 1:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="effect_needs_one_color",
                 translation_placeholders={"preset": preset},
             )
         await self._controller.async_apply(preset_id, brightness, animation, speed)
