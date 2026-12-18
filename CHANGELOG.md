@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.0](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.6.0...v0.7.0) (2026-12-18)
+
+
+### Features
+
+* glide slide half a color at a time ([#23](https://github.com/zackwag/ha-hue-gradient-presets/issues/23)) ([edb725d](https://github.com/zackwag/ha-hue-gradient-presets/commit/edb725d0e91dfcaddb0a062917c6626e34db932c))
+* make twinkles smaller and overlapping ([#26](https://github.com/zackwag/ha-hue-gradient-presets/issues/26)) ([41d8aaa](https://github.com/zackwag/ha-hue-gradient-presets/commit/41d8aaa8aba11216c5749d5f4b20e23a49a17228))
+* play Hue effects on single-color presets ([#25](https://github.com/zackwag/ha-hue-gradient-presets/issues/25)) ([f45d39f](https://github.com/zackwag/ha-hue-gradient-presets/commit/f45d39f7f9fe80d9aa4bb8becb60cec91f11daf9))
+
 ## [0.6.0](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.5.0...v0.6.0) (2026-12-18)
 
 
