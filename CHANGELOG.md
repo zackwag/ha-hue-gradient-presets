@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.5.0...v0.6.0) (2026-12-18)
+
+
+### Features
+
+* let each preset set its animation speed ([#21](https://github.com/zackwag/ha-hue-gradient-presets/issues/21)) ([8380e8a](https://github.com/zackwag/ha-hue-gradient-presets/commit/8380e8a077f1d99a733ad9bf8e8fafd800789f08))
+
 ## [0.5.0](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.4.0...v0.5.0) (2026-12-15)
 
 
