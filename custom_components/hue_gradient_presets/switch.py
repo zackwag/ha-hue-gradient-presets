@@ -41,7 +41,7 @@ class AnimationSwitch(RestoreEntity, SwitchEntity):
             self._controller.async_set_animation(last.state != STATE_OFF)
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        self._controller.async_set_animation(True)
+        await self._controller.async_switch_animation(True)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        self._controller.async_set_animation(False)
+        await self._controller.async_switch_animation(False)

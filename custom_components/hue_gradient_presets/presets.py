@@ -6,13 +6,14 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from .philips import gradient_command, srgb_to_linear
+from .philips import EFFECTS, gradient_command, srgb_to_linear
 
 SLIDE = "slide"
 TWINKLE = "twinkle"
 BREATHE = "breathe"
 NONE = "none"
-ANIMATIONS = [SLIDE, TWINKLE, BREATHE, NONE]
+# The light plays Hue effects itself; the others are sent a step at a time.
+ANIMATIONS = [SLIDE, TWINKLE, BREATHE, *EFFECTS, NONE]
 STYLES = ["linear", "scattered", "mirrored"]
 
 # Zigbee2MQTT rejects gradients of more than 9 colors.
@@ -48,6 +49,11 @@ class Preset:
     def interval(self) -> float:
         """Seconds between animation steps."""
         return speed_interval(self.speed)
+
+    @property
+    def effect_speed(self) -> float:
+        """The speed level on the 0 to 1 scale of Hue effects."""
+        return (self.speed - MIN_SPEED) / (MAX_SPEED - MIN_SPEED)
 
 
 # Seeded as each light's preset subentries when it is added.

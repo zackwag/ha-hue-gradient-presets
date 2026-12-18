@@ -21,6 +21,16 @@ apply_preset:
             - slide
             - twinkle
             - breathe
+            - candle
+            - fireplace
+            - prism
+            - sparkle
+            - opal
+            - glisten
+            - underwater
+            - cosmos
+            - sunbeam
+            - enchant
             - none
     speed:
       selector:

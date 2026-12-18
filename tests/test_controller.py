@@ -2,6 +2,7 @@
 
 import json
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
@@ -10,6 +11,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
+from homeassistant.util.yaml import load_yaml_dict
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,
@@ -20,8 +22,9 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.hue_gradient_presets import const, z2m
 from custom_components.hue_gradient_presets.config_flow import default_subentries
 from custom_components.hue_gradient_presets.const import CONF_COLOR_CORRECTION, CONF_DEVICE, DOMAIN
-from custom_components.hue_gradient_presets.philips import gradient_command
+from custom_components.hue_gradient_presets.philips import effect_command, gradient_command
 from custom_components.hue_gradient_presets.presets import (
+    ANIMATIONS,
     DEFAULT_INTERVAL,
     DEFAULT_PRESETS,
     linearize,
@@ -304,6 +307,7 @@ async def test_new_preset_can_be_selected(hass: HomeAssistant, mqtt_mock) -> Non
         ({"name": " off "}, {"name": "name_taken"}),
         ({"colors": []}, {"colors": "invalid_colors"}),
         ({"colors": ["#FF0000"] * 10}, {"colors": "invalid_colors"}),
+        ({"animation": "glisten"}, {"animation": "effect_needs_one_color"}),
     ],
 )
 async def test_preset_form_rejects(hass: HomeAssistant, mqtt_mock, change, error) -> None:
@@ -452,3 +456,112 @@ async def test_slide_gamma_corrects_when_the_bridge_does(
     sent = published(mqtt_mock)[1]["gradient"]
     await tick(hass)
     assert published(mqtt_mock) == [gradient_command(sent, "linear", 0.5, 3, gamma)]
+
+
+GLISTEN = effect_command("glisten", linearize("#FFB300"), 200, 1.0, gamma=False)
+PLAIN_GOLD = [
+    STOP_EFFECT,
+    {
+        "state": "ON",
+        "brightness": 254,
+        "gradient": [linearize("#FFB300")],
+        "gradient_style": "linear",
+    },
+    {"brightness": 200},
+]
+
+
+async def play_glisten(hass: HomeAssistant, preset: str) -> None:
+    await hass.services.async_call(
+        DOMAIN,
+        "apply_preset",
+        {
+            "entity_id": preset,
+            "preset": "Gold",
+            "animation": "glisten",
+            "brightness": 200,
+            "speed": 10,
+        },
+        blocking=True,
+    )
+
+
+async def set_light(hass: HomeAssistant, state: str) -> None:
+    hass.states.async_set(LIGHT, state)
+    await hass.async_block_till_done()
+
+
+async def test_effect_is_sent_once_and_left_to_the_light(hass: HomeAssistant, mqtt_mock) -> None:
+    preset, _ = await setup(hass, mqtt_mock)
+    await play_glisten(hass, preset)
+    assert published(mqtt_mock) == [GLISTEN]
+
+    await set_light(hass, "on")
+    await tick(hass, 3)
+    await set_light(hass, "off")
+    await set_light(hass, "on")
+    await tick(hass, 3)
+    assert published(mqtt_mock) == []
+
+
+async def test_animation_switch_ends_and_restarts_an_effect(hass: HomeAssistant, mqtt_mock) -> None:
+    preset, switch = await setup(hass, mqtt_mock, light_state="on")
+    await play_glisten(hass, preset)
+    published(mqtt_mock)
+
+    await hass.services.async_call("switch", "turn_off", {"entity_id": switch}, blocking=True)
+    assert published(mqtt_mock) == PLAIN_GOLD
+    await hass.services.async_call("switch", "turn_on", {"entity_id": switch}, blocking=True)
+    assert published(mqtt_mock) == [GLISTEN]
+
+
+async def test_switching_an_effect_off_while_dark_waits_for_the_light(
+    hass: HomeAssistant, mqtt_mock
+) -> None:
+    preset, switch = await setup(hass, mqtt_mock, light_state="on")
+    await play_glisten(hass, preset)
+    await set_light(hass, "off")
+    published(mqtt_mock)
+
+    await hass.services.async_call("switch", "turn_off", {"entity_id": switch}, blocking=True)
+    assert published(mqtt_mock) == []
+    await set_light(hass, "on")
+    assert published(mqtt_mock) == PLAIN_GOLD
+    await set_light(hass, "off")
+    await set_light(hass, "on")
+    assert published(mqtt_mock) == []
+
+
+async def test_deleting_a_preset_playing_an_effect_stops_it(hass: HomeAssistant, mqtt_mock) -> None:
+    preset, _ = await setup(hass, mqtt_mock, light_state="on")
+    await play_glisten(hass, preset)
+    published(mqtt_mock)
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    hass.config_entries.async_remove_subentry(entry, preset_id(hass, "Gold"))
+    await hass.async_block_till_done()
+    assert published(mqtt_mock) == [{"effect": "stop_hue_effect"}]
+
+
+async def test_apply_preset_rejects_an_effect_on_several_colors(
+    hass: HomeAssistant, mqtt_mock
+) -> None:
+    preset, _ = await setup(hass, mqtt_mock, light_state="on")
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN,
+            "apply_preset",
+            {"entity_id": preset, "preset": "Candy Cane", "animation": "glisten"},
+            blocking=True,
+        )
+    assert published(mqtt_mock) == []
+
+
+async def test_effect_names_agree_everywhere() -> None:
+    """The action's options and labels are written out by hand, so keep them in step."""
+    root = Path(const.__file__).parent
+    strings = json.loads((root / "strings.json").read_text())
+    assert list(strings["selector"]["animation"]["options"]) == ANIMATIONS
+    assert strings == json.loads((root / "translations/en.json").read_text())
+    action = load_yaml_dict(str(root / "services.yaml"))["apply_preset"]
+    assert action["fields"]["animation"]["selector"]["select"]["options"] == ANIMATIONS
