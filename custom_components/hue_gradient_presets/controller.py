@@ -144,14 +144,27 @@ class GradientController:
         self._notify()
 
     async def async_switch_animation(self, on: bool) -> None:
-        """Set the animation from the switch, starting or ending a Hue effect on the light."""
+        """Set the animation from the switch, and change what's on the light if that needs it."""
         self.async_set_animation(on)
-        if self._active is None or self._active.animation not in EFFECTS:
+        preset = self._active
+        if preset is None:
             return
-        if self.light_on:
-            await self._async_paint(self._active)
-        else:
+        # Twinkle always has a slot lit white, which would stay behind.
+        ends_twinkle = not on and preset.animation == TWINKLE
+        if preset.animation not in EFFECTS and not ends_twinkle:
+            return
+        if not self.light_on:
             self._repaint_when_on = True
+        elif ends_twinkle:
+            await self._publish(
+                {
+                    "gradient": self._colors(preset),
+                    "gradient_style": preset.style,
+                    "transition": 1.5,
+                }
+            )
+        else:
+            await self._async_paint(preset)
 
     @callback
     def async_restore(self, name: str | None) -> None:

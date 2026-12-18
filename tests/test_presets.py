@@ -72,17 +72,36 @@ def test_scattered_slide_swaps_whole_colors() -> None:
     assert animation_frame(SLIDE, colors, "scattered", 254, 3)["gradient"] == colors
 
 
-def test_twinkle_flashes_one_color_white_then_restores() -> None:
+def test_twinkle_flashes_one_color_white() -> None:
     colors = ["#A", "#B", "#C"]
-    odd = animation_frame(TWINKLE, colors, "scattered", 254, 1, pick=lambda n: 2)
-    even = animation_frame(TWINKLE, colors, "scattered", 254, 2)
-    assert odd == {
-        "gradient": ["#A", "#B", "#FFFFFF"],
+    assert animation_frame(TWINKLE, colors, "scattered", 254, 1) == {
+        "gradient": ["#A", "#FFFFFF", "#C"],
         "gradient_style": "scattered",
         "transition": 1.5,
     }
-    assert even["gradient"] == colors
     assert colors == ["#A", "#B", "#C"]
+
+
+@pytest.mark.parametrize("count", range(2, 10))
+def test_twinkle_always_moves_on_and_reaches_every_slot(count: int) -> None:
+    colors = [f"#{i}" for i in range(count)]
+    lit = []
+    for step in range(1, 5):
+        # Every slot this step could pick.
+        options = range(len(range(step % 2, count, 2)))
+        frames = [
+            animation_frame(TWINKLE, colors, "scattered", 254, step, pick=lambda n, i=i: i)
+            for i in options
+        ]
+        assert all(frame["gradient"].count("#FFFFFF") == 1 for frame in frames)
+        lit.append({frame["gradient"].index("#FFFFFF") for frame in frames})
+    assert all(not now & then for now, then in pairwise(lit))
+    assert set().union(*lit) == set(range(count))
+
+
+def test_twinkle_on_a_single_slot_fades_back() -> None:
+    frames = [animation_frame(TWINKLE, ["#A"], "linear", 254, step) for step in (1, 2, 3)]
+    assert [frame["gradient"] for frame in frames] == [["#A"], ["#FFFFFF"], ["#A"]]
 
 
 def test_breathe_alternates_half_and_full_and_never_reaches_zero() -> None:

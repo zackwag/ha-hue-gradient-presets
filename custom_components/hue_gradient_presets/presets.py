@@ -162,10 +162,11 @@ def animation_frame(
         level = brightness if step % 2 == 0 else max(1, brightness // 2)
         return {"brightness": level, "transition": transition(3.5)}
     if animation == TWINKLE:
-        # Color order is invisible in the scattered style, so flash one bulb color to white.
+        # Each step flashes one slot to white as the last one fades back. Taking turns
+        # between even and odd slots means none repeats, and a lone slot still fades.
         frame = list(colors)
-        if step % 2:
-            frame[pick(len(frame))] = WHITE
+        if slots := range(step % 2, len(frame), 2):
+            frame[slots[pick(len(slots))]] = WHITE
         return {"gradient": frame, "gradient_style": style, "transition": transition(1.5)}
     if animation == SLIDE and style != "scattered":
         offset = step * SLIDE_STEP % len(colors)

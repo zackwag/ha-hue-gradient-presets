@@ -470,10 +470,31 @@ async def test_scattered_twinkle_repeats_colors_for_smaller_flashes(
     assert painted == list(DEFAULT_PRESETS[name].colors) * repeats
 
     await tick(hass, 2)
-    flash, restored = (frame["gradient"] for frame in published(mqtt_mock))
-    # At most one slot changes: a preset's own white can be the one picked.
-    assert sum(a != b for a, b in zip(painted, flash, strict=True)) <= 1
-    assert restored == painted
+    for frame in published(mqtt_mock):
+        # At most one slot changes: a preset's own white can be the one picked.
+        assert sum(a != b for a, b in zip(painted, frame["gradient"], strict=True)) <= 1
+
+
+async def test_switching_twinkle_off_clears_the_white_flash(hass: HomeAssistant, mqtt_mock) -> None:
+    preset, switch = await setup(hass, mqtt_mock, light_state="on", correction="off")
+    await select(hass, preset, "Old-Fashioned Multicolor")
+    await tick(hass)
+    published(mqtt_mock)
+
+    await hass.services.async_call("switch", "turn_off", {"entity_id": switch}, blocking=True)
+    colors = list(DEFAULT_PRESETS["Old-Fashioned Multicolor"].colors)
+    assert published(mqtt_mock) == [
+        {"gradient": colors, "gradient_style": "scattered", "transition": 1.5}
+    ]
+    await hass.services.async_call("switch", "turn_on", {"entity_id": switch}, blocking=True)
+    assert published(mqtt_mock) == []
+
+    # With the light off, sending colors could turn it on, so that waits.
+    await set_light(hass, "off")
+    await hass.services.async_call("switch", "turn_off", {"entity_id": switch}, blocking=True)
+    assert published(mqtt_mock) == []
+    await set_light(hass, "on")
+    assert published(mqtt_mock)[1]["gradient"] == colors
 
 
 async def test_linear_twinkle_keeps_its_layout(hass: HomeAssistant, mqtt_mock) -> None:
