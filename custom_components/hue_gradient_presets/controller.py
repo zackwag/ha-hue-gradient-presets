@@ -215,6 +215,7 @@ class GradientController:
             preset.brightness,
             self._step,
             interval=preset.interval,
+            bridge_gamma=self._bridge_corrects,
         )
         if frame is not None:
             await self._publish(frame)

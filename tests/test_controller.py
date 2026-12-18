@@ -20,7 +20,12 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.hue_gradient_presets import const, z2m
 from custom_components.hue_gradient_presets.config_flow import default_subentries
 from custom_components.hue_gradient_presets.const import CONF_COLOR_CORRECTION, CONF_DEVICE, DOMAIN
-from custom_components.hue_gradient_presets.presets import DEFAULT_INTERVAL, DEFAULT_PRESETS
+from custom_components.hue_gradient_presets.philips import gradient_command
+from custom_components.hue_gradient_presets.presets import (
+    DEFAULT_INTERVAL,
+    DEFAULT_PRESETS,
+    linearize,
+)
 
 from .common import IEEE, add_z2m_device
 
@@ -119,7 +124,7 @@ async def test_animates_while_on_and_stops_when_light_goes_off(
 
     await tick(hass)
     assert published(mqtt_mock) == [
-        {"gradient": CANDY_CANE[1:] + CANDY_CANE[:1], "gradient_style": "linear", "transition": 3}
+        gradient_command(CANDY_CANE, "linear", offset=0.5, transition=3, gamma=False)
     ]
     assert hass.states.get(preset).state == "Candy Cane"
 
@@ -195,7 +200,7 @@ async def test_apply_preset_overrides_animation_speed(hass: HomeAssistant, mqtt_
     published(mqtt_mock)
     await tick(hass, seconds=1)
     assert published(mqtt_mock) == [
-        {"gradient": CANDY_CANE[1:] + CANDY_CANE[:1], "gradient_style": "linear", "transition": 0.8}
+        gradient_command(CANDY_CANE, "linear", offset=0.5, transition=0.8, gamma=False)
     ]
 
 
@@ -212,7 +217,10 @@ async def test_restart_resumes_animation_and_switch_state(hass: HomeAssistant, m
     assert hass.states.get(preset).state == "Grinch Mode"
     assert published(mqtt_mock) == []
     await tick(hass)
-    assert published(mqtt_mock)[0]["gradient_style"] == "mirrored"
+    colors = [linearize(c) for c in DEFAULT_PRESETS["Grinch Mode"].colors]
+    assert published(mqtt_mock) == [
+        gradient_command(colors, "mirrored", offset=0.5, transition=3, gamma=False)
+    ]
 
 
 async def test_restored_switch_off_stays_off(hass: HomeAssistant, mqtt_mock) -> None:
@@ -423,3 +431,24 @@ async def test_automatic_correction_follows_the_bridge_converters(
     await select(hass, preset, "Candy Cane")
     gradient = published(mqtt_mock)[1]["gradient"]
     assert gradient == (CANDY_CANE if corrected else ["#D50000", "#FFFFFF", "#D50000", "#FFFFFF"])
+
+
+@pytest.mark.parametrize(("version", "gamma"), [("26.139.0", False), ("26.143.0", True)])
+async def test_slide_gamma_corrects_when_the_bridge_does(
+    hass: HomeAssistant, mqtt_mock, monkeypatch, version, gamma
+) -> None:
+    """Slide encodes its own frames, so its colors must match the bridge's `gradient`."""
+
+    async def resolve(*_args):
+        return "zigbee2mqtt/Tree", "zigbee2mqtt"
+
+    async def converters(*_args):
+        return version
+
+    monkeypatch.setattr(z2m, "async_resolve_topic", resolve)
+    monkeypatch.setattr(z2m, "async_converters_version", converters)
+    preset, _ = await setup(hass, mqtt_mock, light_state="on")
+    await select(hass, preset, "Sunset")
+    sent = published(mqtt_mock)[1]["gradient"]
+    await tick(hass)
+    assert published(mqtt_mock) == [gradient_command(sent, "linear", 0.5, 3, gamma)]

@@ -12,7 +12,7 @@ For each light you add, three entities on the light's own device:
 
 - **Preset** (`select`): pick a preset to apply it, or **Off** to turn the light off. It shows **Off** while the light is off and returns to the last preset when the light comes back on, wherever it was turned on from.
 - **Animation** (`switch`): on by default, and remembers being turned off. While on, the current preset moves:
-  - **Slide** shifts the gradient one position at a time.
+  - **Slide** moves the colors along the light, half a color at a time. Scattered presets swap whole colors instead.
   - **Twinkle** flashes one random color to white and back.
   - **Breathe** pulses between full and half brightness.
 - **Restore stock presets** (`button`, under Configuration): adds back any stock preset whose name isn't in use.
@@ -93,5 +93,7 @@ The light needs a specific order, worked out on a real Festavia:
 1. Stop any Hue effect, which would otherwise hide the gradient.
 1. Send the gradient. This resets brightness to full.
 1. About a second later, send the preset's brightness.
+
+Slide on a linear or mirrored preset needs an offset that Zigbee2MQTT's `gradient` command doesn't pass on, so those steps go out as a raw Hue command through Zigbee2MQTT's `command`.
 
 Animation steps go out at the preset's animation speed (every 4 seconds at the default level) with a transition, so changes fade rather than jump.
