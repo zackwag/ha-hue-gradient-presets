@@ -6,6 +6,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from .philips import gradient_command, srgb_to_linear
+
 SLIDE = "slide"
 TWINKLE = "twinkle"
 BREATHE = "breathe"
@@ -27,6 +29,9 @@ MAX_SPEED = 10
 DEFAULT_SPEED = 5
 DEFAULT_INTERVAL = 4.0
 FASTEST_INTERVAL = 1.0
+
+# How far slide moves per step, in colors.
+SLIDE_STEP = 0.5
 
 
 @dataclass(frozen=True)
@@ -115,12 +120,6 @@ def normalize_colors(colors: list[str]) -> list[str] | None:
     return normalized
 
 
-def _srgb_to_linear(channel: float) -> float:
-    if channel <= 0.04045:
-        return channel / 12.92
-    return ((channel + 0.055) / 1.055) ** 2.4
-
-
 def linearize(color: str) -> str:
     """Remove sRGB gamma from a hex color, keeping its brightest channel at 255.
 
@@ -128,7 +127,7 @@ def linearize(color: str) -> str:
     (Koenkk/zigbee2mqtt#33969), so plain sRGB comes out pastel. Only the
     chromaticity survives that conversion, so the rescale costs nothing.
     """
-    channels = [_srgb_to_linear(int(color[i : i + 2], 16) / 255) for i in (1, 3, 5)]
+    channels = [srgb_to_linear(int(color[i : i + 2], 16) / 255) for i in (1, 3, 5)]
     peak = max(channels)
     if peak == 0:
         return "#000000"
@@ -143,6 +142,7 @@ def animation_frame(
     step: int,
     pick: Callable[[int], int] = random.randrange,
     interval: float = DEFAULT_INTERVAL,
+    bridge_gamma: bool = False,
 ) -> dict | None:
     """Payload for animation step `step` (counting from 1), or None if it doesn't animate.
 
@@ -161,7 +161,11 @@ def animation_frame(
         if step % 2:
             frame[pick(len(frame))] = WHITE
         return {"gradient": frame, "gradient_style": style, "transition": transition(1.5)}
+    if animation == SLIDE and style != "scattered":
+        offset = step * SLIDE_STEP % len(colors)
+        return gradient_command(colors, style, offset, transition(3), bridge_gamma)
     if animation == SLIDE:
+        # Scattered bulbs have no neighbors to slide between, so colors swap whole.
         shift = step % len(colors)
         return {
             "gradient": colors[shift:] + colors[:shift],

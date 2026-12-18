@@ -54,10 +54,22 @@ def test_linearize_black() -> None:
     assert linearize("#000000") == "#000000"
 
 
-def test_slide_rotates_one_position_per_step() -> None:
+@pytest.mark.parametrize("style", ["linear", "mirrored"])
+def test_slide_moves_half_a_color_per_step_and_wraps(style: str) -> None:
+    colors = ["#FF0000", "#00FF00", "#0000FF"]
+    frames = [
+        animation_frame(SLIDE, colors, style, 254, step)["command"]["payload"]["data"]
+        for step in range(1, 8)
+    ]
+    assert [f[-1] / 8 for f in frames] == [0.5, 1, 1.5, 2, 2.5, 0, 0.5]
+    # Only the offset changes.
+    assert len({tuple(f[:-1]) for f in frames}) == 1
+
+
+def test_scattered_slide_swaps_whole_colors() -> None:
     colors = ["#A", "#B", "#C"]
-    assert animation_frame(SLIDE, colors, "linear", 254, 1)["gradient"] == ["#B", "#C", "#A"]
-    assert animation_frame(SLIDE, colors, "linear", 254, 3)["gradient"] == colors
+    assert animation_frame(SLIDE, colors, "scattered", 254, 1)["gradient"] == ["#B", "#C", "#A"]
+    assert animation_frame(SLIDE, colors, "scattered", 254, 3)["gradient"] == colors
 
 
 def test_twinkle_flashes_one_color_white_then_restores() -> None:
@@ -81,7 +93,9 @@ def test_breathe_alternates_half_and_full_and_never_reaches_zero() -> None:
 
 def test_transitions_scale_with_interval() -> None:
     assert animation_frame(BREATHE, [], "scattered", 60, 1, interval=8)["transition"] == 7
-    assert animation_frame(SLIDE, ["#A", "#B"], "linear", 254, 1, interval=2)["transition"] == 1.5
+    assert (
+        animation_frame(SLIDE, ["#A", "#B"], "scattered", 254, 1, interval=2)["transition"] == 1.5
+    )
     assert animation_frame(TWINKLE, ["#A"], "linear", 254, 1, interval=1)["transition"] == 0.4
 
 
