@@ -20,7 +20,7 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.hue_gradient_presets import const, z2m
 from custom_components.hue_gradient_presets.config_flow import default_subentries
 from custom_components.hue_gradient_presets.const import CONF_COLOR_CORRECTION, CONF_DEVICE, DOMAIN
-from custom_components.hue_gradient_presets.presets import DEFAULT_PRESETS
+from custom_components.hue_gradient_presets.presets import DEFAULT_INTERVAL, DEFAULT_PRESETS
 
 from .common import IEEE, add_z2m_device
 
@@ -79,9 +79,9 @@ def published(mqtt_mock) -> list[dict]:
     return payloads
 
 
-async def tick(hass: HomeAssistant, ticks: int = 1) -> None:
+async def tick(hass: HomeAssistant, ticks: int = 1, seconds: float = DEFAULT_INTERVAL) -> None:
     for _ in range(ticks):
-        async_fire_time_changed(hass, dt_util.utcnow() + const.ANIMATION_INTERVAL)
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=seconds))
         await hass.async_block_till_done()
 
 
@@ -182,6 +182,21 @@ async def test_apply_preset_overrides(hass: HomeAssistant, mqtt_mock) -> None:
     assert published(mqtt_mock)[-1] == {"brightness": 100}
     await tick(hass)
     assert published(mqtt_mock) == [{"brightness": 50, "transition": 3.5}]
+
+
+async def test_apply_preset_overrides_animation_speed(hass: HomeAssistant, mqtt_mock) -> None:
+    preset, _ = await setup(hass, mqtt_mock, light_state="on")
+    await hass.services.async_call(
+        DOMAIN,
+        "apply_preset",
+        {"entity_id": preset, "preset": "Candy Cane", "interval": 2},
+        blocking=True,
+    )
+    published(mqtt_mock)
+    await tick(hass, seconds=2)
+    assert published(mqtt_mock) == [
+        {"gradient": CANDY_CANE[1:] + CANDY_CANE[:1], "gradient_style": "linear", "transition": 1.5}
+    ]
 
 
 async def test_restart_resumes_animation_and_switch_state(hass: HomeAssistant, mqtt_mock) -> None:

@@ -16,7 +16,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from . import const, z2m
 from .controller import GradientController
-from .presets import ANIMATIONS
+from .presets import ANIMATIONS, MAX_INTERVAL, MIN_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -36,6 +36,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             vol.Required(const.ATTR_PRESET): cv.string,
             vol.Optional(const.ATTR_BRIGHTNESS): vol.All(vol.Coerce(int), vol.Range(1, 254)),
             vol.Optional(const.ATTR_ANIMATION): vol.In(ANIMATIONS),
+            vol.Optional(const.ATTR_INTERVAL): vol.All(
+                vol.Coerce(float), vol.Range(MIN_INTERVAL, MAX_INTERVAL)
+            ),
         },
         func="async_apply_preset",
     )

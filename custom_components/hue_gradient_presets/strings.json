@@ -79,7 +79,7 @@
   "services": {
     "apply_preset": {
       "name": "Apply preset",
-      "description": "Paints the light with a preset, optionally overriding its brightness or animation.",
+      "description": "Paints the light with a preset, optionally overriding its brightness, animation or animation speed.",
       "fields": {
         "preset": {
           "name": "Preset",
@@ -92,6 +92,10 @@
         "animation": {
           "name": "Animation",
           "description": "How the preset moves. Defaults to the preset's own."
+        },
+        "interval": {
+          "name": "Animation speed",
+          "description": "Seconds between animation steps, from 1 to 60: lower is faster. Defaults to the preset's own."
         }
       }
     }
@@ -111,14 +115,16 @@
             "colors": "Color",
             "style": "Style",
             "animation": "Animation",
-            "brightness": "Brightness"
+            "brightness": "Brightness",
+            "interval": "Animation speed"
           },
           "data_description": {
             "name": "Shown in the light's Preset list. It can't be Off or another preset's name.",
             "colors": "1 to 9 colors, painted along the light in this order.",
             "style": "Linear runs the colors end to end, scattered mixes them along the string, mirrored runs them out from the middle.",
             "animation": "Slide shifts the colors along, twinkle flashes one to white and back, breathe pulses the brightness.",
-            "brightness": "From 1 to 254. Breathe pulses between this and half of it."
+            "brightness": "From 1 to 254. Breathe pulses between this and half of it.",
+            "interval": "Seconds between animation steps, from 1 to 60: lower is faster. Each step fades over most of it."
           }
         },
         "reconfigure": {
@@ -128,14 +134,16 @@
             "colors": "Color",
             "style": "Style",
             "animation": "Animation",
-            "brightness": "Brightness"
+            "brightness": "Brightness",
+            "interval": "Animation speed"
           },
           "data_description": {
             "name": "Shown in the light's Preset list. It can't be Off or another preset's name.",
             "colors": "1 to 9 colors, painted along the light in this order.",
             "style": "Linear runs the colors end to end, scattered mixes them along the string, mirrored runs them out from the middle.",
             "animation": "Slide shifts the colors along, twinkle flashes one to white and back, breathe pulses the brightness.",
-            "brightness": "From 1 to 254. Breathe pulses between this and half of it."
+            "brightness": "From 1 to 254. Breathe pulses between this and half of it.",
+            "interval": "Seconds between animation steps, from 1 to 60: lower is faster. Each step fades over most of it."
           }
         }
       },

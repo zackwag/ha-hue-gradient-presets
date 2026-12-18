@@ -19,6 +19,12 @@ _HEX = re.compile(r"#[0-9A-F]{6}")
 
 WHITE = "#FFFFFF"
 
+# Seconds between animation steps. Each step's transition takes a fixed share of
+# it, so a faster preset fades faster rather than jumping.
+DEFAULT_INTERVAL = 4.0
+MIN_INTERVAL = 1.0
+MAX_INTERVAL = 60.0
+
 
 @dataclass(frozen=True)
 class Preset:
@@ -28,6 +34,7 @@ class Preset:
     style: str
     animation: str
     brightness: int = 254
+    interval: float = DEFAULT_INTERVAL
 
 
 # Seeded as each light's preset subentries when it is added.
@@ -64,7 +71,14 @@ DEFAULT_PRESETS: dict[str, Preset] = {
 
 
 def preset_from_data(data: Mapping[str, Any]) -> Preset:
-    return Preset(tuple(data["colors"]), data["style"], data["animation"], int(data["brightness"]))
+    # Presets saved before animation speed existed have no interval.
+    return Preset(
+        tuple(data["colors"]),
+        data["style"],
+        data["animation"],
+        int(data["brightness"]),
+        float(data.get("interval", DEFAULT_INTERVAL)),
+    )
 
 
 def preset_to_data(preset: Preset) -> dict[str, Any]:
@@ -73,6 +87,7 @@ def preset_to_data(preset: Preset) -> dict[str, Any]:
         "style": preset.style,
         "animation": preset.animation,
         "brightness": preset.brightness,
+        "interval": preset.interval,
     }
 
 
@@ -113,22 +128,30 @@ def animation_frame(
     brightness: int,
     step: int,
     pick: Callable[[int], int] = random.randrange,
+    interval: float = DEFAULT_INTERVAL,
 ) -> dict | None:
-    """Payload for animation step `step` (counting from 1), or None if it doesn't animate."""
+    """Payload for animation step `step` (counting from 1), or None if it doesn't animate.
+
+    Transitions were tuned on a Festavia at a 4 second interval and scale with it.
+    """
+
+    def transition(at_default: float) -> float:
+        return round(at_default * interval / DEFAULT_INTERVAL, 1)
+
     if animation == BREATHE:
         level = brightness if step % 2 == 0 else max(1, brightness // 2)
-        return {"brightness": level, "transition": 3.5}
+        return {"brightness": level, "transition": transition(3.5)}
     if animation == TWINKLE:
         # Color order is invisible in the scattered style, so flash one bulb color to white.
         frame = list(colors)
         if step % 2:
             frame[pick(len(frame))] = WHITE
-        return {"gradient": frame, "gradient_style": style, "transition": 1.5}
+        return {"gradient": frame, "gradient_style": style, "transition": transition(1.5)}
     if animation == SLIDE:
         shift = step % len(colors)
         return {
             "gradient": colors[shift:] + colors[:shift],
             "gradient_style": style,
-            "transition": 3,
+            "transition": transition(3),
         }
     return None
