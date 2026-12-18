@@ -16,7 +16,7 @@ from homeassistant.helpers.event import async_track_state_change_event, async_tr
 
 from . import const
 from .philips import EFFECTS, effect_command
-from .presets import NONE, Preset, animation_frame, linearize, preset_from_data
+from .presets import MAX_COLORS, NONE, TWINKLE, Preset, animation_frame, linearize, preset_from_data
 
 
 class GradientController:
@@ -206,9 +206,11 @@ class GradientController:
         self._notify()
 
     def _colors(self, preset: Preset) -> list[str]:
-        if self._linearize:
-            return [linearize(c) for c in preset.colors]
-        return list(preset.colors)
+        colors = [linearize(c) if self._linearize else c for c in preset.colors]
+        if preset.animation == TWINKLE and preset.style == "scattered":
+            # Repeating the colors keeps the mix, and each flash lights fewer bulbs.
+            colors *= MAX_COLORS // len(colors)
+        return colors
 
     @callback
     def _start_animation(self) -> None:

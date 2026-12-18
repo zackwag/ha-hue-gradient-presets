@@ -13,7 +13,7 @@ For each light you add, three entities on the light's own device:
 - **Preset** (`select`): pick a preset to apply it, or **Off** to turn the light off. It shows **Off** while the light is off and returns to the last preset when the light comes back on, wherever it was turned on from.
 - **Animation** (`switch`): on by default, and remembers being turned off. While on, the current preset moves:
   - **Slide** moves the colors along the light, half a color at a time. Scattered presets swap whole colors instead.
-  - **Twinkle** flashes one random color to white and back.
+  - **Twinkle** flashes one random color to white and back. Scattered presets of up to 4 colors flash only some of that color's bulbs.
   - **Breathe** pulses between full and half brightness.
   - **Candle, Fireplace, Prism, Sparkle, Opal, Glisten, Underwater, Cosmos, Sunbeam** and **Enchant** are Hue's own effects, played by the light itself.
 - **Restore stock presets** (`button`, under Configuration): adds back any stock preset whose name isn't in use.

@@ -458,6 +458,35 @@ async def test_slide_gamma_corrects_when_the_bridge_does(
     assert published(mqtt_mock) == [gradient_command(sent, "linear", 0.5, 3, gamma)]
 
 
+@pytest.mark.parametrize(
+    ("name", "repeats"), [("Classic Glow", 3), ("Winter Frost", 2), ("Old-Fashioned Multicolor", 1)]
+)
+async def test_scattered_twinkle_repeats_colors_for_smaller_flashes(
+    hass: HomeAssistant, mqtt_mock, name, repeats
+) -> None:
+    preset, _ = await setup(hass, mqtt_mock, light_state="on", correction="off")
+    await select(hass, preset, name)
+    painted = published(mqtt_mock)[1]["gradient"]
+    assert painted == list(DEFAULT_PRESETS[name].colors) * repeats
+
+    await tick(hass, 2)
+    flash, restored = (frame["gradient"] for frame in published(mqtt_mock))
+    # At most one slot changes: a preset's own white can be the one picked.
+    assert sum(a != b for a, b in zip(painted, flash, strict=True)) <= 1
+    assert restored == painted
+
+
+async def test_linear_twinkle_keeps_its_layout(hass: HomeAssistant, mqtt_mock) -> None:
+    preset, _ = await setup(hass, mqtt_mock, light_state="on")
+    await hass.services.async_call(
+        DOMAIN,
+        "apply_preset",
+        {"entity_id": preset, "preset": "Candy Cane", "animation": "twinkle"},
+        blocking=True,
+    )
+    assert published(mqtt_mock)[1]["gradient"] == CANDY_CANE
+
+
 GLISTEN = effect_command("glisten", linearize("#FFB300"), 200, 1.0, gamma=False)
 PLAIN_GOLD = [
     STOP_EFFECT,
