@@ -19,11 +19,14 @@ _HEX = re.compile(r"#[0-9A-F]{6}")
 
 WHITE = "#FFFFFF"
 
-# Seconds between animation steps. Each step's transition takes a fixed share of
-# it, so a faster preset fades faster rather than jumping.
+# Animation speed is a level from turtle to hare. The middle level steps every
+# 4 seconds, the pace the transitions were tuned at on a Festavia; each level up
+# divides the time between steps by the same factor, down to 1 second at the top.
+MIN_SPEED = 1
+MAX_SPEED = 10
+DEFAULT_SPEED = 5
 DEFAULT_INTERVAL = 4.0
-MIN_INTERVAL = 1.0
-MAX_INTERVAL = 60.0
+FASTEST_INTERVAL = 1.0
 
 
 @dataclass(frozen=True)
@@ -34,7 +37,12 @@ class Preset:
     style: str
     animation: str
     brightness: int = 254
-    interval: float = DEFAULT_INTERVAL
+    speed: int = DEFAULT_SPEED
+
+    @property
+    def interval(self) -> float:
+        """Seconds between animation steps."""
+        return speed_interval(self.speed)
 
 
 # Seeded as each light's preset subentries when it is added.
@@ -71,13 +79,13 @@ DEFAULT_PRESETS: dict[str, Preset] = {
 
 
 def preset_from_data(data: Mapping[str, Any]) -> Preset:
-    # Presets saved before animation speed existed have no interval.
+    # Presets saved before animation speed existed have no speed.
     return Preset(
         tuple(data["colors"]),
         data["style"],
         data["animation"],
         int(data["brightness"]),
-        float(data.get("interval", DEFAULT_INTERVAL)),
+        int(data.get("speed", DEFAULT_SPEED)),
     )
 
 
@@ -87,8 +95,14 @@ def preset_to_data(preset: Preset) -> dict[str, Any]:
         "style": preset.style,
         "animation": preset.animation,
         "brightness": preset.brightness,
-        "interval": preset.interval,
+        "speed": preset.speed,
     }
+
+
+def speed_interval(speed: int) -> float:
+    """Seconds between animation steps at a speed level."""
+    steps_up = (speed - DEFAULT_SPEED) / (MAX_SPEED - DEFAULT_SPEED)
+    return DEFAULT_INTERVAL * (FASTEST_INTERVAL / DEFAULT_INTERVAL) ** steps_up
 
 
 def normalize_colors(colors: list[str]) -> list[str] | None:

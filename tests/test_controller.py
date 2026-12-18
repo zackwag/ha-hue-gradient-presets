@@ -189,13 +189,13 @@ async def test_apply_preset_overrides_animation_speed(hass: HomeAssistant, mqtt_
     await hass.services.async_call(
         DOMAIN,
         "apply_preset",
-        {"entity_id": preset, "preset": "Candy Cane", "interval": 2},
+        {"entity_id": preset, "preset": "Candy Cane", "speed": 10},
         blocking=True,
     )
     published(mqtt_mock)
-    await tick(hass, seconds=2)
+    await tick(hass, seconds=1)
     assert published(mqtt_mock) == [
-        {"gradient": CANDY_CANE[1:] + CANDY_CANE[:1], "gradient_style": "linear", "transition": 1.5}
+        {"gradient": CANDY_CANE[1:] + CANDY_CANE[:1], "gradient_style": "linear", "transition": 0.8}
     ]
 
 

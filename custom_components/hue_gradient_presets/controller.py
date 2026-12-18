@@ -84,15 +84,15 @@ class GradientController:
         preset_id: str,
         brightness: int | None = None,
         animation: str | None = None,
-        interval: float | None = None,
+        speed: int | None = None,
     ) -> None:
         preset = self.presets[preset_id]
         if brightness is not None:
             preset = replace(preset, brightness=brightness)
         if animation is not None:
             preset = replace(preset, animation=animation)
-        if interval is not None:
-            preset = replace(preset, interval=interval)
+        if speed is not None:
+            preset = replace(preset, speed=speed)
         self.preset_id = preset_id
         self._active = preset
         self._stop_animation()

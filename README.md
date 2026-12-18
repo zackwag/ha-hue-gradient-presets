@@ -27,7 +27,7 @@ data:
   preset: Silent Night
   brightness: 40
   animation: none
-  interval: 2 # seconds between animation steps
+  speed: 8 # 1 (turtle) to 10 (hare)
 ```
 
 ## Presets
@@ -69,7 +69,7 @@ A preset has 1 to 9 colors, painted along the light in order:
 - **Scattered** mixes them along the string.
 - **Mirrored** runs them out from the middle.
 
-**Animation speed** is the number of seconds between animation steps, from 1 to 60: lower is faster. It defaults to 4, which every stock preset uses. Each step's fade takes a fixed share of it, so faster presets fade faster rather than jumping. Very short intervals send a lot of Zigbee traffic, so start around 2 before going lower.
+**Animation speed** is a slider from 1 🐢 to 10 🐇. Level 1 steps about every 12 seconds, 5 (the default, used by every stock preset) every 4 seconds, and 10 every second, with each notch the same jump in feel. Each step's fade takes a fixed share of the time between steps, so faster presets fade faster rather than jumping. The top levels send a lot of Zigbee traffic, so try 7 or 8 before going higher.
 
 Changes show up straight away. Editing the preset that's on the light repaints it, renaming it keeps it selected, and deleting it stops its animation.
 
@@ -94,4 +94,4 @@ The light needs a specific order, worked out on a real Festavia:
 1. Send the gradient. This resets brightness to full.
 1. About a second later, send the preset's brightness.
 
-Animation steps go out at the preset's animation speed (every 4 seconds by default) with a transition, so changes fade rather than jump.
+Animation steps go out at the preset's animation speed (every 4 seconds at the default level) with a transition, so changes fade rather than jump.
