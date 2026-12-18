@@ -4,7 +4,7 @@ import asyncio
 import json
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from homeassistant.components import mqtt
 from homeassistant.components.light import DOMAIN as LIGHT_DOMAIN
@@ -80,13 +80,19 @@ class GradientController:
         return lambda: self._listeners.remove(update)
 
     async def async_apply(
-        self, preset_id: str, brightness: int | None = None, animation: str | None = None
+        self,
+        preset_id: str,
+        brightness: int | None = None,
+        animation: str | None = None,
+        speed: int | None = None,
     ) -> None:
         preset = self.presets[preset_id]
         if brightness is not None:
             preset = replace(preset, brightness=brightness)
         if animation is not None:
             preset = replace(preset, animation=animation)
+        if speed is not None:
+            preset = replace(preset, speed=speed)
         self.preset_id = preset_id
         self._active = preset
         self._stop_animation()
@@ -185,7 +191,10 @@ class GradientController:
             return
         self._step = 0
         self._cancel_animation = async_track_time_interval(
-            self.hass, self._async_animate, const.ANIMATION_INTERVAL, cancel_on_shutdown=True
+            self.hass,
+            self._async_animate,
+            timedelta(seconds=self._active.interval),
+            cancel_on_shutdown=True,
         )
 
     @callback
@@ -200,7 +209,12 @@ class GradientController:
             return
         self._step += 1
         frame = animation_frame(
-            preset.animation, self._colors(preset), preset.style, preset.brightness, self._step
+            preset.animation,
+            self._colors(preset),
+            preset.style,
+            preset.brightness,
+            self._step,
+            interval=preset.interval,
         )
         if frame is not None:
             await self._publish(frame)

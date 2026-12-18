@@ -1,5 +1,7 @@
 """Color and animation math."""
 
+from itertools import pairwise
+
 import pytest
 
 from custom_components.hue_gradient_presets.const import OFF_OPTION
@@ -15,6 +17,9 @@ from custom_components.hue_gradient_presets.presets import (
     animation_frame,
     linearize,
     normalize_colors,
+    preset_from_data,
+    preset_to_data,
+    speed_interval,
 )
 
 # What the tree showed correctly by eye before this integration: the same
@@ -72,6 +77,31 @@ def test_breathe_alternates_half_and_full_and_never_reaches_zero() -> None:
     assert animation_frame(BREATHE, [], "scattered", 60, 1) == {"brightness": 30, "transition": 3.5}
     assert animation_frame(BREATHE, [], "scattered", 60, 2)["brightness"] == 60
     assert animation_frame(BREATHE, [], "scattered", 1, 1)["brightness"] == 1
+
+
+def test_transitions_scale_with_interval() -> None:
+    assert animation_frame(BREATHE, [], "scattered", 60, 1, interval=8)["transition"] == 7
+    assert animation_frame(SLIDE, ["#A", "#B"], "linear", 254, 1, interval=2)["transition"] == 1.5
+    assert animation_frame(TWINKLE, ["#A"], "linear", 254, 1, interval=1)["transition"] == 0.4
+
+
+def test_speed_levels_run_from_turtle_to_hare() -> None:
+    intervals = [speed_interval(speed) for speed in range(1, 11)]
+    assert intervals == sorted(intervals, reverse=True)
+    assert intervals[0] == pytest.approx(12.13, abs=0.01)
+    assert intervals[4] == pytest.approx(4)
+    assert intervals[9] == pytest.approx(1)
+    # Every notch is the same jump in feel.
+    ratios = [b / a for a, b in pairwise(intervals)]
+    assert ratios == pytest.approx([ratios[0]] * 9)
+
+
+def test_presets_saved_without_speed_use_the_default() -> None:
+    data = preset_to_data(DEFAULT_PRESETS["Candy Cane"])
+    del data["speed"]
+    assert preset_from_data(data) == DEFAULT_PRESETS["Candy Cane"]
+    assert DEFAULT_PRESETS["Candy Cane"].interval == pytest.approx(4)
+    assert preset_from_data(preset_to_data(Preset(("#A",), "linear", SLIDE, 10, 8))).speed == 8
 
 
 def test_none_has_no_frames() -> None:

@@ -17,7 +17,7 @@ For each light you add, three entities on the light's own device:
   - **Breathe** pulses between full and half brightness.
 - **Restore stock presets** (`button`, under Configuration): adds back any stock preset whose name isn't in use.
 
-And one action, `hue_gradient_presets.apply_preset`, for automations that want to override a preset's brightness or animation:
+And one action, `hue_gradient_presets.apply_preset`, for automations that want to override a preset's brightness, animation or animation speed:
 
 ```yaml
 action: hue_gradient_presets.apply_preset
@@ -27,6 +27,7 @@ data:
   preset: Silent Night
   brightness: 40
   animation: none
+  speed: 8 # 1 (turtle) to 10 (hare)
 ```
 
 ## Presets
@@ -58,7 +59,7 @@ Each light starts with these presets. Only the first eight have been tried on a 
 They're yours to change. On the integration's entry under **Settings > Devices & services > Hue Gradient Presets**:
 
 - **Add preset** creates a new one.
-- Each preset's edit button changes its name, colors, style, animation or brightness.
+- Each preset's edit button changes its name, colors, style, animation, animation speed or brightness.
 - Each preset's menu deletes it.
 - The light's **Restore stock presets** button, under Configuration on its device page, adds back any stock preset whose name isn't in use. Presets you've edited or added are left alone.
 
@@ -67,6 +68,8 @@ A preset has 1 to 9 colors, painted along the light in order:
 - **Linear** runs them end to end.
 - **Scattered** mixes them along the string.
 - **Mirrored** runs them out from the middle.
+
+**Animation speed** is a slider from 1 🐢 to 10 🐇. Level 1 steps about every 12 seconds, 5 (the default, used by every stock preset) every 4 seconds, and 10 every second, with each notch the same jump in feel. Each step's fade takes a fixed share of the time between steps, so faster presets fade faster rather than jumping. The top levels send a lot of Zigbee traffic, so try 7 or 8 before going higher.
 
 Changes show up straight away. Editing the preset that's on the light repaints it, renaming it keeps it selected, and deleting it stops its animation.
 
@@ -91,4 +94,4 @@ The light needs a specific order, worked out on a real Festavia:
 1. Send the gradient. This resets brightness to full.
 1. About a second later, send the preset's brightness.
 
-Animation steps go out every 4 seconds with a transition, so changes fade rather than jump.
+Animation steps go out at the preset's animation speed (every 4 seconds at the default level) with a transition, so changes fade rather than jump.

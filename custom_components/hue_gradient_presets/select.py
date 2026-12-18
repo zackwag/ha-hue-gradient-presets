@@ -58,7 +58,11 @@ class PresetSelect(RestoreEntity, SelectEntity):
             await self._controller.async_apply(preset_id)
 
     async def async_apply_preset(
-        self, preset: str, brightness: int | None = None, animation: str | None = None
+        self,
+        preset: str,
+        brightness: int | None = None,
+        animation: str | None = None,
+        speed: int | None = None,
     ) -> None:
         if (preset_id := self._controller.preset_id_for(preset)) is None:
             raise ServiceValidationError(
@@ -66,4 +70,4 @@ class PresetSelect(RestoreEntity, SelectEntity):
                 translation_key="unknown_preset",
                 translation_placeholders={"preset": preset},
             )
-        await self._controller.async_apply(preset_id, brightness, animation)
+        await self._controller.async_apply(preset_id, brightness, animation, speed)

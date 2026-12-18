@@ -19,6 +19,15 @@ _HEX = re.compile(r"#[0-9A-F]{6}")
 
 WHITE = "#FFFFFF"
 
+# Animation speed is a level from turtle to hare. The middle level steps every
+# 4 seconds, the pace the transitions were tuned at on a Festavia; each level up
+# divides the time between steps by the same factor, down to 1 second at the top.
+MIN_SPEED = 1
+MAX_SPEED = 10
+DEFAULT_SPEED = 5
+DEFAULT_INTERVAL = 4.0
+FASTEST_INTERVAL = 1.0
+
 
 @dataclass(frozen=True)
 class Preset:
@@ -28,6 +37,12 @@ class Preset:
     style: str
     animation: str
     brightness: int = 254
+    speed: int = DEFAULT_SPEED
+
+    @property
+    def interval(self) -> float:
+        """Seconds between animation steps."""
+        return speed_interval(self.speed)
 
 
 # Seeded as each light's preset subentries when it is added.
@@ -64,7 +79,14 @@ DEFAULT_PRESETS: dict[str, Preset] = {
 
 
 def preset_from_data(data: Mapping[str, Any]) -> Preset:
-    return Preset(tuple(data["colors"]), data["style"], data["animation"], int(data["brightness"]))
+    # Presets saved before animation speed existed have no speed.
+    return Preset(
+        tuple(data["colors"]),
+        data["style"],
+        data["animation"],
+        int(data["brightness"]),
+        int(data.get("speed", DEFAULT_SPEED)),
+    )
 
 
 def preset_to_data(preset: Preset) -> dict[str, Any]:
@@ -73,7 +95,14 @@ def preset_to_data(preset: Preset) -> dict[str, Any]:
         "style": preset.style,
         "animation": preset.animation,
         "brightness": preset.brightness,
+        "speed": preset.speed,
     }
+
+
+def speed_interval(speed: int) -> float:
+    """Seconds between animation steps at a speed level."""
+    steps_up = (speed - DEFAULT_SPEED) / (MAX_SPEED - DEFAULT_SPEED)
+    return DEFAULT_INTERVAL * (FASTEST_INTERVAL / DEFAULT_INTERVAL) ** steps_up
 
 
 def normalize_colors(colors: list[str]) -> list[str] | None:
@@ -113,22 +142,30 @@ def animation_frame(
     brightness: int,
     step: int,
     pick: Callable[[int], int] = random.randrange,
+    interval: float = DEFAULT_INTERVAL,
 ) -> dict | None:
-    """Payload for animation step `step` (counting from 1), or None if it doesn't animate."""
+    """Payload for animation step `step` (counting from 1), or None if it doesn't animate.
+
+    Transitions were tuned on a Festavia at a 4 second interval and scale with it.
+    """
+
+    def transition(at_default: float) -> float:
+        return round(at_default * interval / DEFAULT_INTERVAL, 1)
+
     if animation == BREATHE:
         level = brightness if step % 2 == 0 else max(1, brightness // 2)
-        return {"brightness": level, "transition": 3.5}
+        return {"brightness": level, "transition": transition(3.5)}
     if animation == TWINKLE:
         # Color order is invisible in the scattered style, so flash one bulb color to white.
         frame = list(colors)
         if step % 2:
             frame[pick(len(frame))] = WHITE
-        return {"gradient": frame, "gradient_style": style, "transition": 1.5}
+        return {"gradient": frame, "gradient_style": style, "transition": transition(1.5)}
     if animation == SLIDE:
         shift = step % len(colors)
         return {
             "gradient": colors[shift:] + colors[:shift],
             "gradient_style": style,
-            "transition": 3,
+            "transition": transition(3),
         }
     return None

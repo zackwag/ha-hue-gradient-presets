@@ -38,6 +38,7 @@ from .const import (
     CONF_COLORS,
     CONF_DEVICE,
     CONF_NAME,
+    CONF_SPEED,
     CONF_STYLE,
     CORRECTION_AUTO,
     CORRECTION_MODES,
@@ -48,6 +49,9 @@ from .const import (
 from .presets import (
     ANIMATIONS,
     DEFAULT_PRESETS,
+    DEFAULT_SPEED,
+    MAX_SPEED,
+    MIN_SPEED,
     STYLES,
     TWINKLE,
     normalize_colors,
@@ -95,6 +99,11 @@ PRESET_SCHEMA = vol.Schema(
         vol.Required(CONF_BRIGHTNESS): NumberSelector(
             NumberSelectorConfig(min=1, max=254, mode=NumberSelectorMode.SLIDER)
         ),
+        vol.Required(CONF_SPEED, default=DEFAULT_SPEED): NumberSelector(
+            NumberSelectorConfig(
+                min=MIN_SPEED, max=MAX_SPEED, step=1, mode=NumberSelectorMode.SLIDER
+            )
+        ),
     }
 )
 
@@ -103,6 +112,7 @@ NEW_PRESET = {
     CONF_STYLE: "scattered",
     CONF_ANIMATION: TWINKLE,
     CONF_BRIGHTNESS: 254,
+    CONF_SPEED: DEFAULT_SPEED,
 }
 
 
@@ -203,6 +213,7 @@ class PresetSubentryFlow(ConfigSubentryFlow):
                     CONF_STYLE: user_input[CONF_STYLE],
                     CONF_ANIMATION: user_input[CONF_ANIMATION],
                     CONF_BRIGHTNESS: int(user_input[CONF_BRIGHTNESS]),
+                    CONF_SPEED: int(user_input[CONF_SPEED]),
                 }
                 if subentry is None:
                     return self.async_create_entry(title=name, data=data)
