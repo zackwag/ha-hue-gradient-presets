@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.8.0...v0.8.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* set the device's suggested area without deprecated dict access ([#29](https://github.com/zackwag/ha-hue-gradient-presets/issues/29)) ([e65cac9](https://github.com/zackwag/ha-hue-gradient-presets/commit/e65cac94855fd21bbb35be0e23974d5d6a5ba0bd))
+
 ## [0.8.0](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.7.0...v0.8.0) (2026-12-20)
 
 
