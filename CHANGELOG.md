@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.7.0...v0.8.0) (2026-12-20)
+
+
+### Features
+
+* give each light a device linked to its Zigbee2MQTT device ([#27](https://github.com/zackwag/ha-hue-gradient-presets/issues/27)) ([9658d0b](https://github.com/zackwag/ha-hue-gradient-presets/commit/9658d0b18fc04c85dae9f0f298dce6a367754590))
+
 ## [0.7.0](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.6.0...v0.7.0) (2026-12-18)
 
 
