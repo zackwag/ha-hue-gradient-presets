@@ -29,15 +29,13 @@ def linked_device_info(hass: HomeAssistant, light: dr.DeviceEntry, ieee: str) ->
     identifier shows each on the other's page.
     """
     area = ar.async_get(hass).async_get_area(light.area_id) if light.area_id else None
-    info = DeviceInfo(
+    return DeviceInfo(
         identifiers={z2m.device_identifier(ieee)},
         name=light.name_by_user or light.name,
         manufacturer=light.manufacturer,
         model=light.model,
+        suggested_area=area.name if area else None,
     )
-    if area is not None:
-        info["suggested_area"] = area.name
-    return info
 
 
 class GradientController:
