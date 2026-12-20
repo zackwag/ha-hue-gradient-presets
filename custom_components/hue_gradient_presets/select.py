@@ -31,7 +31,7 @@ class PresetSelect(RestoreEntity, SelectEntity):
     def __init__(self, entry: HueGradientConfigEntry) -> None:
         self._controller: GradientController = entry.runtime_data
         self._attr_unique_id = f"{entry.entry_id}_preset"
-        self.device_entry = entry.runtime_data.device
+        self._attr_device_info = entry.runtime_data.device_info
 
     @property
     def options(self) -> list[str]:

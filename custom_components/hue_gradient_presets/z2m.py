@@ -26,6 +26,11 @@ def ieee_address(device: dr.DeviceEntry) -> str | None:
     return None
 
 
+def device_identifier(ieee: str) -> tuple[str, str]:
+    """The identifier Zigbee2MQTT gives the device in Home Assistant."""
+    return ("mqtt", f"{IDENTIFIER_PREFIX}{ieee}")
+
+
 def light_entity(hass: HomeAssistant, device_id: str) -> str | None:
     for entry in er.async_entries_for_device(er.async_get(hass), device_id):
         if entry.domain == "light":

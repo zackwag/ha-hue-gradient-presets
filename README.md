@@ -8,7 +8,7 @@ It was worked out on a Festavia. The other gradient lights take the same Zigbee2
 
 ## What you get
 
-For each light you add, three entities on the light's own device:
+For each light you add, a device of the same name with three entities. It shows up under **Linked devices** on the light's Zigbee2MQTT device page, and the light shows up under **Linked devices** on its page, so either leads to the other:
 
 - **Preset** (`select`): pick a preset to apply it, or **Off** to turn the light off. It shows **Off** while the light is off and returns to the last preset when the light comes back on, wherever it was turned on from.
 - **Animation** (`switch`): on by default, and remembers being turned off. While on, the current preset moves:
@@ -62,7 +62,7 @@ They're yours to change. On the integration's entry under **Settings > Devices &
 - **Add preset** creates a new one.
 - Each preset's edit button changes its name, colors, style, animation, animation speed or brightness.
 - Each preset's menu deletes it.
-- The light's **Restore stock presets** button, under Configuration on its device page, adds back any stock preset whose name isn't in use. Presets you've edited or added are left alone.
+- The **Restore stock presets** button, under Configuration on the integration's device page for the light, adds back any stock preset whose name isn't in use. Presets you've edited or added are left alone.
 
 A preset has 1 to 9 colors, painted along the light in order:
 
@@ -82,7 +82,7 @@ Changes show up straight away. Editing the preset that's on the light repaints i
 1. Restart Home Assistant.
 1. Go to **Settings > Devices & services > Add integration > Hue Gradient Presets** and pick the light's device. Only Zigbee2MQTT lights that take gradients can be added.
 
-The light has to come from Zigbee2MQTT, and Home Assistant's MQTT integration has to be set up. ZHA and the Hue integration don't expose gradients.
+It needs Home Assistant 2026.9 or later. The light has to come from Zigbee2MQTT, and Home Assistant's MQTT integration has to be set up. ZHA and the Hue integration don't expose gradients.
 
 ## Configuration
 

@@ -9,7 +9,10 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, State
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from homeassistant.util.yaml import load_yaml_dict
 from pytest_homeassistant_custom_component.common import (
@@ -60,7 +63,7 @@ async def unload_all(hass: HomeAssistant):
 
 
 async def setup(hass: HomeAssistant, mqtt_mock, light_state="off", correction="auto"):
-    device_id = add_z2m_device(hass)
+    device_id = add_z2m_device(hass)  # Gets the existing device if a test added it first.
     hass.states.async_set(LIGHT, light_state)
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -240,12 +243,62 @@ async def test_restored_switch_off_stays_off(hass: HomeAssistant, mqtt_mock) -> 
     assert published(mqtt_mock) == []
 
 
-async def test_entities_join_the_lights_device(hass: HomeAssistant, mqtt_mock) -> None:
+async def test_entities_get_a_device_linked_to_the_light(
+    hass: HomeAssistant, mqtt_mock, hass_ws_client
+) -> None:
+    light_device_id = add_z2m_device(hass)
+    area = ar.async_get(hass).async_create("Living Room")
+    dr.async_get(hass).async_update_device(light_device_id, area_id=area.id)
     preset, switch = await setup(hass, mqtt_mock)
-    registry = er.async_get(hass)
-    device_id = registry.async_get(LIGHT).device_id
-    assert registry.async_get(preset).device_id == device_id
-    assert registry.async_get(switch).device_id == device_id
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    entities = er.async_get(hass)
+    devices = dr.async_get(hass)
+
+    own = devices.async_get(entities.async_get(preset).device_id)
+    assert own.id != light_device_id
+    assert entities.async_get(switch).device_id == own.id
+    assert own.config_entry_id == entry.entry_id
+    assert own.identifiers == {("mqtt", f"zigbee2mqtt_{IEEE}")}
+    assert own.name == "Tree"
+    assert own.area_id == area.id
+    # The light's own device is left to Zigbee2MQTT.
+    assert devices.async_get(light_device_id).config_entry_id != entry.entry_id
+
+    assert await async_setup_component(hass, "config", {})
+    client = await hass_ws_client(hass)
+    for device_id, linked in ((own.id, light_device_id), (light_device_id, own.id)):
+        await client.send_json_auto_id(
+            {"type": "config/device_registry/list_linked_devices", "device_id": device_id}
+        )
+        assert (await client.receive_json())["result"] == {"linked_devices": [linked]}
+
+
+async def test_upgrade_moves_entities_off_the_lights_device(hass: HomeAssistant, mqtt_mock) -> None:
+    # Before linked devices, the entities sat on Zigbee2MQTT's device.
+    light_device_id = add_z2m_device(hass)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_DEVICE: light_device_id},
+        unique_id=IEEE,
+        subentries_data=default_subentries(),
+    )
+    entry.add_to_hass(hass)
+    entities = er.async_get(hass)
+    old = entities.async_get_or_create(
+        "select",
+        DOMAIN,
+        f"{entry.entry_id}_preset",
+        config_entry=entry,
+        device_id=light_device_id,
+        suggested_object_id="christmas_tree_preset",
+    )
+    hass.states.async_set(LIGHT, "off")
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    moved = entities.async_get(old.entity_id)
+    assert moved.entity_id == "select.christmas_tree_preset"
+    assert moved.device_id not in (None, light_device_id)
 
 
 async def test_removed_device_fails_setup(hass: HomeAssistant, mqtt_mock) -> None:

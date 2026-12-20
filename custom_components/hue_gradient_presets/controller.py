@@ -11,12 +11,33 @@ from homeassistant.components.light import DOMAIN as LIGHT_DOMAIN
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_OFF, STATE_ON
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 
-from . import const
+from . import const, z2m
 from .philips import EFFECTS, effect_command
 from .presets import MAX_COLORS, NONE, TWINKLE, Preset, animation_frame, linearize, preset_from_data
+
+
+def linked_device_info(hass: HomeAssistant, light: dr.DeviceEntry, ieee: str) -> DeviceInfo:
+    """This integration's own device for the light, linked to Zigbee2MQTT's.
+
+    Home Assistant keeps each device to one integration and lists devices of other
+    integrations that share an identifier as linked devices, so sharing Zigbee2MQTT's
+    identifier shows each on the other's page.
+    """
+    area = ar.async_get(hass).async_get_area(light.area_id) if light.area_id else None
+    info = DeviceInfo(
+        identifiers={z2m.device_identifier(ieee)},
+        name=light.name_by_user or light.name,
+        manufacturer=light.manufacturer,
+        model=light.model,
+    )
+    if area is not None:
+        info["suggested_area"] = area.name
+    return info
 
 
 class GradientController:
@@ -33,6 +54,8 @@ class GradientController:
     ) -> None:
         self.hass = hass
         self.device = device
+        # Config entries are keyed by the light's IEEE address.
+        self.device_info = linked_device_info(hass, device, entry.unique_id)
         self.light_entity_id = light_entity_id
         self._entry = entry
         self._topic = f"{topic}/set"
