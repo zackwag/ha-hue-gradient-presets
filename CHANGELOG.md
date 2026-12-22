@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.2](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.8.1...v0.8.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* list lights as devices instead of services ([#34](https://github.com/zackwag/ha-hue-gradient-presets/issues/34)) ([5d86d9a](https://github.com/zackwag/ha-hue-gradient-presets/commit/5d86d9a18128eaeecee58437082db51168666e95))
+
 ## [0.8.1](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.8.0...v0.8.1) (2026-12-20)
 
 
