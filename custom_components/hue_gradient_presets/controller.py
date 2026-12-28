@@ -1,6 +1,5 @@
 """Applies presets to one gradient light over Zigbee2MQTT and runs its animation."""
 
-import asyncio
 import json
 from collections.abc import Callable
 from dataclasses import replace
@@ -137,17 +136,18 @@ class GradientController:
             )
             return
         # A running Hue effect paints the string one color and hides the gradient.
-        await self._publish({"state": "ON", "effect": "stop_hue_effect"})
+        # Brightness goes here too, or a light that was off comes on at its old level.
+        await self._publish(
+            {"state": "ON", "brightness": preset.brightness, "effect": "stop_hue_effect"}
+        )
         await self._publish(
             {
                 "state": "ON",
-                "brightness": 254,
+                "brightness": preset.brightness,
                 "gradient": self._colors(preset),
                 "gradient_style": preset.style,
             }
         )
-        await asyncio.sleep(const.BRIGHTNESS_DELAY)
-        await self._publish({"brightness": preset.brightness})
 
     async def async_turn_off(self) -> None:
         self._stop_animation()

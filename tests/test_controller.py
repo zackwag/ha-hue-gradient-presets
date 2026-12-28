@@ -37,7 +37,7 @@ from .common import IEEE, add_z2m_device
 
 LIGHT = "light.tree"
 TOPIC = "zigbee2mqtt/Tree/set"
-STOP_EFFECT = {"state": "ON", "effect": "stop_hue_effect"}
+STOP_EFFECT = {"state": "ON", "brightness": 254, "effect": "stop_hue_effect"}
 CANDY_CANE = ["#FF0000", "#FFFFFF", "#FF0000", "#FFFFFF"]
 
 
@@ -45,7 +45,6 @@ CANDY_CANE = ["#FF0000", "#FFFFFF", "#FF0000", "#FFFFFF"]
 def no_delays(monkeypatch):
     # No bridge answers here, so the topic falls back to zigbee2mqtt/<device name>;
     # test_z2m covers the lookup itself.
-    monkeypatch.setattr(const, "BRIGHTNESS_DELAY", 0)
     monkeypatch.setattr(const, "TOPIC_TIMEOUT", 0)
 
 
@@ -108,8 +107,13 @@ async def test_preset_is_sent_in_the_order_the_light_needs(hass: HomeAssistant, 
     assert published(mqtt_mock) == [
         STOP_EFFECT,
         {"state": "ON", "brightness": 254, "gradient": CANDY_CANE, "gradient_style": "linear"},
-        {"brightness": 254},
     ]
+
+
+async def test_dim_preset_is_never_sent_brighter(hass: HomeAssistant, mqtt_mock) -> None:
+    preset, _ = await setup(hass, mqtt_mock)
+    await select(hass, preset, "Silent Night")
+    assert [payload["brightness"] for payload in published(mqtt_mock)] == [60, 60]
 
 
 async def test_solid_color_is_sent_twice(hass: HomeAssistant, mqtt_mock) -> None:
@@ -196,7 +200,7 @@ async def test_apply_preset_overrides(hass: HomeAssistant, mqtt_mock) -> None:
         {"entity_id": preset, "preset": "Candy Cane", "brightness": 100, "animation": "breathe"},
         blocking=True,
     )
-    assert published(mqtt_mock)[-1] == {"brightness": 100}
+    assert published(mqtt_mock)[-1]["brightness"] == 100
     await tick(hass)
     assert published(mqtt_mock) == [{"brightness": 50, "transition": 3.5}]
 
@@ -351,11 +355,10 @@ async def test_new_preset_can_be_selected(hass: HomeAssistant, mqtt_mock) -> Non
     assert published(mqtt_mock)[1:] == [
         {
             "state": "ON",
-            "brightness": 254,
+            "brightness": 200,
             "gradient": ["#FF0000", "#FFFFFF"],
             "gradient_style": "linear",
         },
-        {"brightness": 200},
     ]
 
 
@@ -569,14 +572,13 @@ async def test_linear_twinkle_keeps_its_layout(hass: HomeAssistant, mqtt_mock) -
 
 GLISTEN = effect_command("glisten", linearize("#FFB300"), 200, 1.0, gamma=False)
 PLAIN_GOLD = [
-    STOP_EFFECT,
+    STOP_EFFECT | {"brightness": 200},
     {
         "state": "ON",
-        "brightness": 254,
+        "brightness": 200,
         "gradient": [linearize("#FFB300")] * 2,
         "gradient_style": "linear",
     },
-    {"brightness": 200},
 ]
 
 
