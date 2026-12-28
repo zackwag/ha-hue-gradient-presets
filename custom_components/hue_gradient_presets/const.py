@@ -26,8 +26,5 @@ ATTR_BRIGHTNESS = "brightness"
 ATTR_ANIMATION = "animation"
 ATTR_SPEED = "speed"
 
-# The gradient command resets brightness to full, so brightness goes in a
-# second publish once the gradient has landed.
-BRIGHTNESS_DELAY = 1.0
 # How long to wait for each of Zigbee2MQTT's retained bridge messages before falling back.
 TOPIC_TIMEOUT = 5.0

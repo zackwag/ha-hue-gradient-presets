@@ -93,9 +93,8 @@ It needs Home Assistant 2026.9 or later. The light has to come from Zigbee2MQTT,
 
 The light needs a specific order, worked out on a real Festavia:
 
-1. Stop any Hue effect, which would otherwise hide the gradient.
-1. Send the gradient. This resets brightness to full.
-1. About a second later, send the preset's brightness.
+1. Stop any Hue effect, which would otherwise hide the gradient, and set the preset's brightness.
+1. Send the gradient with the same brightness.
 
 Slide on a linear or mirrored preset needs an offset that Zigbee2MQTT's `gradient` command doesn't pass on, so those steps go out as a raw Hue command through Zigbee2MQTT's `command`.
 
