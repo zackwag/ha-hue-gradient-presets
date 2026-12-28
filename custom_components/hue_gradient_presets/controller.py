@@ -244,6 +244,9 @@ class GradientController:
         if preset.animation == TWINKLE and preset.style == "scattered":
             # Repeating the colors keeps the mix, and each flash lights fewer bulbs.
             colors *= MAX_COLORS // len(colors)
+        if len(colors) == 1:
+            # A Festavia ignores a gradient of one color and keeps showing its old color.
+            colors *= 2
         return colors
 
     @callback

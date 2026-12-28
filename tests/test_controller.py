@@ -112,6 +112,12 @@ async def test_preset_is_sent_in_the_order_the_light_needs(hass: HomeAssistant, 
     ]
 
 
+async def test_solid_color_is_sent_twice(hass: HomeAssistant, mqtt_mock) -> None:
+    preset, _ = await setup(hass, mqtt_mock)
+    await select(hass, preset, "Red")
+    assert published(mqtt_mock)[1]["gradient"] == ["#FF0000", "#FF0000"]
+
+
 async def test_plain_srgb_when_correction_is_never(hass: HomeAssistant, mqtt_mock) -> None:
     preset, _ = await setup(hass, mqtt_mock, correction="off")
     await select(hass, preset, "Candy Cane")
@@ -567,7 +573,7 @@ PLAIN_GOLD = [
     {
         "state": "ON",
         "brightness": 254,
-        "gradient": [linearize("#FFB300")],
+        "gradient": [linearize("#FFB300")] * 2,
         "gradient_style": "linear",
     },
     {"brightness": 200},
