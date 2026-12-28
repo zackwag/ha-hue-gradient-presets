@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.3](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.8.2...v0.8.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* apply presets at their own brightness ([#37](https://github.com/zackwag/ha-hue-gradient-presets/issues/37)) ([fd125c7](https://github.com/zackwag/ha-hue-gradient-presets/commit/fd125c7ab8c0f550e48c75d3feb0fddb0e4ba567))
+* send solid colors as two-color gradients ([#36](https://github.com/zackwag/ha-hue-gradient-presets/issues/36)) ([bfeedf3](https://github.com/zackwag/ha-hue-gradient-presets/commit/bfeedf3d9e162032bb552d6b02aa787b4e110bf4))
+
 ## [0.8.2](https://github.com/zackwag/ha-hue-gradient-presets/compare/v0.8.1...v0.8.2) (2026-12-22)
 
 
