@@ -25,6 +25,10 @@ updates:
     commit-message:
       prefix: "build"
       include: "scope"
+    # Remove along with the habluetooth pin in requirements-test.txt.
+    ignore:
+      - dependency-name: "habluetooth"
+        versions: [">=10"]
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
